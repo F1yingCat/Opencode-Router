@@ -1,0 +1,14 @@
+{
+  "name": "opencode-go-session-proxy",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Local OpenCode Go gateway with virtual keys, normal/free model policies, free-model failover, call statistics, and a Chinese dashboard",
+  "type": "module",
+  "engines": {
+    "node": ">=22.8"
+  },
+  "scripts": {
+    "start": "node proxy.mjs",
+    "test": "node --test --test-isolation=none"
+  }
+}
