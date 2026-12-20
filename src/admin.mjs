@@ -1,7 +1,10 @@
 import { readFileSync } from 'node:fs'
+import { networkInterfaces as osNetworkInterfaces } from 'node:os'
 
 import { checkAdminAccess, checkAdminMutation } from './auth.mjs'
 import {
+  DEFAULT_HOST,
+  DEFAULT_PORT,
   maskSecret,
   normalizeUpstreamBaseUrl,
   resolveUpstreamSettings,
@@ -34,6 +37,99 @@ const MAX_COOLDOWN_SECONDS = 86_400
 const ALLOWED_KEY_MODES = new Set(['normal', 'free'])
 const GO_USAGE_TIMEOUT_MS = 5000
 const GO_USAGE_UNAVAILABLE = 'Go usage unavailable'
+const WIFI_INTERFACE_PATTERN = /wi-?fi|wlan|wireless|无线/i
+const ETHERNET_INTERFACE_PATTERN = /ethernet|以太网|本地连接/i
+
+function isPrivateLanIPv4(address) {
+  const parts = address.split('.')
+  if (parts.length !== 4 || parts.some((part) => !/^\d{1,3}$/.test(part))) return false
+  const octets = parts.map(Number)
+  if (octets.some((octet) => octet < 0 || octet > 255)) return false
+  const [first, second] = octets
+  return (
+    first === 10
+    || (first === 172 && second >= 16 && second <= 31)
+    || (first === 192 && second === 168)
+  )
+}
+
+/**
+ * Summarize the addresses a LAN client can use without exposing the host's
+ * public addresses or any interface details beyond names and private IPv4
+ * literals. `listenMode` tells the dashboard whether the proxy can currently
+ * accept non-loopback clients:
+ * - `all`: bound to a wildcard address (0.0.0.0 / ::)
+ * - `lan`: bound to one of the detected private IPv4 addresses
+ * - `loopback`: bound to loopback (or a non-LAN address)
+ */
+export function describeNetworkAccess({
+  networkInterfaces = osNetworkInterfaces,
+  host = DEFAULT_HOST,
+  port = DEFAULT_PORT,
+} = {}) {
+  let interfaces = {}
+  try {
+    interfaces = typeof networkInterfaces === 'function' ? networkInterfaces() : {}
+  } catch {
+    interfaces = {}
+  }
+
+  const lanAddresses = []
+  if (interfaces && typeof interfaces === 'object') {
+    for (const [name, entries] of Object.entries(interfaces)) {
+      if (!Array.isArray(entries)) continue
+      for (const entry of entries) {
+        if (!entry || typeof entry !== 'object' || entry.internal === true) continue
+        if (entry.family !== 'IPv4' && entry.family !== 4) continue
+        const address = typeof entry.address === 'string' ? entry.address.trim() : ''
+        if (!isPrivateLanIPv4(address)) continue
+        if (lanAddresses.some((item) => item.address === address)) continue
+        const interfaceName = typeof name === 'string' && name.trim() !== '' ? name.trim() : 'unknown'
+        lanAddresses.push({ interface: interfaceName, address })
+      }
+    }
+  }
+
+  const interfaceScore = (name) => {
+    if (WIFI_INTERFACE_PATTERN.test(name)) return 0
+    if (ETHERNET_INTERFACE_PATTERN.test(name)) return 1
+    return 2
+  }
+  lanAddresses.sort(
+    (left, right) =>
+      interfaceScore(left.interface) - interfaceScore(right.interface)
+      || left.interface.localeCompare(right.interface),
+  )
+
+  const listenHost = typeof host === 'string' && host.trim() !== '' ? host.trim() : DEFAULT_HOST
+  const listenPort = Number.isInteger(port) && port > 0 && port <= 65_535 ? port : DEFAULT_PORT
+  const wildcard =
+    listenHost === '0.0.0.0'
+    || listenHost === '::'
+    || listenHost === '[::]'
+    || listenHost === '0:0:0:0:0:0:0:0'
+  const listenMode = wildcard
+    ? 'all'
+    : lanAddresses.some((item) => item.address === listenHost)
+      ? 'lan'
+      : 'loopback'
+  const primaryLanAddress = lanAddresses[0]?.address ?? null
+  const lanOrigin = primaryLanAddress ? `http://${primaryLanAddress}:${listenPort}` : null
+
+  return {
+    listenHost,
+    port: listenPort,
+    listenMode,
+    lanListenEnabled: listenMode !== 'loopback',
+    lanAddresses,
+    primaryLanAddress,
+    baseUrls: {
+      openai: lanOrigin ? `${lanOrigin}/openai/v1` : null,
+      anthropic: lanOrigin ? `${lanOrigin}/anthropic` : null,
+      gemini: lanOrigin ? `${lanOrigin}/google` : null,
+    },
+  }
+}
 
 const HTML_CONTENT_TYPE = 'text/html; charset=utf-8'
 const HTML_CSP =
@@ -656,6 +752,7 @@ export function createAdminApi({
 
     return {
       runtime: readRuntimeInfo(),
+      network: describeNetworkAccess({ host: runtime?.host, port: runtime?.port }),
       upstream: {
         baseUrl: upstream.baseUrl,
         baseUrlSource: upstream.baseUrlSource,

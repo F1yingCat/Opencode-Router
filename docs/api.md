@@ -55,7 +55,7 @@
 
 ### Base URL 对照
 
-代理不重写客户端拼接的相对路径，只按“上游 Base URL + 请求路径”转发。请按下表把 Base URL 指向本机（以下假设默认端口 8787）：
+代理不重写客户端拼接的相对路径，只按“上游 Base URL + 请求路径”转发。请按下表把 Base URL 指向运行网关的设备（以下假设默认端口 8787；同一台机器使用 `127.0.0.1`）：
 
 | 客户端使用的 API | 上游原本的 Base URL | 指向本地网关 |
 | --- | --- | --- |
@@ -63,6 +63,8 @@
 | Anthropic Messages | `https://opencode.ai/inference/go/anthropic` | `http://127.0.0.1:8787/anthropic` |
 | Gemini | `https://opencode.ai/inference/go/google` | `http://127.0.0.1:8787/google` |
 | 模型列表 | `https://opencode.ai/inference/go/v1/models` | `http://127.0.0.1:8787/v1/models` |
+
+局域网其他设备访问时，把上表「指向本地网关」中的 `127.0.0.1` 换成运行网关设备的局域网 IP。控制台「密钥与设置 → 客户端接入」会自动检测并显示当前局域网 IP、网卡和对应的局域网 Base URL，无需手动查询；换网络或重启后以页面显示为准。局域网设备接入需要网关监听 `0.0.0.0`（`OPENCODE_PROXY_HOST=0.0.0.0`），并让系统防火墙放行 8787 端口；如需从局域网访问控制台，再设置 `OPENCODE_ADMIN_ALLOW_LAN=1`。
 
 注意：
 

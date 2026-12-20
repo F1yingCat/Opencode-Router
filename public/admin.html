@@ -1207,8 +1207,14 @@ input[type="search"]::-webkit-search-cancel-button { cursor: pointer; }
 .usage-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
 .usage-item { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 10px 12px; border: 1px solid var(--border-soft); border-radius: 10px; background: rgba(15, 23, 42, 0.35); }
 .usage-label { color: var(--muted); font-size: 12px; }
-.usage-item code { color: var(--info-text); font-size: 12.5px; line-height: 1.5; overflow-wrap: anywhere; word-break: break-all; }
-.usage-list, .notes-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 7px; color: var(--text-soft); font-size: 13.5px; line-height: 1.65; }
+    .usage-item code { color: var(--info-text); font-size: 12.5px; line-height: 1.5; overflow-wrap: anywhere; word-break: break-all; }
+    .usage-network { display: flex; flex-direction: column; gap: 4px; margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--border-soft); border-radius: 10px; background: rgba(15, 23, 42, 0.35); }
+    .usage-network-main { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; min-width: 0; }
+    .usage-network .usage-label { color: var(--muted); font-size: 12px; }
+    .usage-network code { color: var(--info-text); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; word-break: break-all; }
+    .usage-network .hint { margin: 0; }
+    .usage-group-title { margin: 0 0 8px; color: var(--muted); font-size: 12px; }
+    .usage-list, .notes-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 7px; color: var(--text-soft); font-size: 13.5px; line-height: 1.65; }
 .usage-list li, .notes-list li { overflow-wrap: anywhere; }
 .usage-list li::marker, .notes-list li::marker { color: var(--muted); }
 .usage-list code, .notes-list code { padding: 1px 5px; border-radius: 5px; background: rgba(39, 47, 66, 0.9); color: var(--text); font-size: 12.5px; }
@@ -2119,9 +2125,18 @@ input[type="search"]::-webkit-search-cancel-button { cursor: pointer; }
           <div>
             <p class="eyebrow">CLIENT SETUP</p>
             <h3 id="usage-title">客户端接入</h3>
-            <p class="card-sub">把客户端的 Base URL 指向本机网关，并把 API Key 换成上方对应的虚拟密钥。路径不做重写，客户端原有相对路径保持不变。</p>
+            <p class="card-sub">把客户端的 Base URL 指向运行网关的设备，并把 API Key 换成上方对应的虚拟密钥。下方会自动检测本机局域网 IP，并分别列出当前页面地址与局域网其他设备使用的 Base URL；路径不做重写，客户端原有相对路径保持不变。</p>
           </div>
         </header>
+        <div class="usage-network" id="usage-network">
+          <div class="usage-network-main">
+            <span class="usage-label">本机局域网 IP（自动检测）</span>
+            <code id="usage-lan-ip">正在检测…</code>
+            <span id="usage-lan-interface" class="hint"></span>
+          </div>
+          <p id="usage-lan-note" class="hint">正在检测本机局域网 IP…</p>
+        </div>
+        <p class="usage-group-title">当前页面地址（同一台设备）</p>
         <div class="usage-grid">
           <div class="usage-item">
             <span class="usage-label">OpenAI Chat Completions / Responses</span>
@@ -2134,6 +2149,23 @@ input[type="search"]::-webkit-search-cancel-button { cursor: pointer; }
           <div class="usage-item">
             <span class="usage-label">Gemini</span>
             <code id="usage-origin-gemini">—</code>
+          </div>
+        </div>
+        <div id="usage-lan-block" hidden>
+          <p class="usage-group-title">局域网其他设备 Base URL（使用上方自动检测的 IP）</p>
+          <div class="usage-grid">
+            <div class="usage-item">
+              <span class="usage-label">OpenAI Chat Completions / Responses</span>
+              <code id="usage-lan-openai">—</code>
+            </div>
+            <div class="usage-item">
+              <span class="usage-label">Anthropic Messages</span>
+              <code id="usage-lan-anthropic">—</code>
+            </div>
+            <div class="usage-item">
+              <span class="usage-label">Gemini</span>
+              <code id="usage-lan-gemini">—</code>
+            </div>
           </div>
         </div>
         <ul class="usage-list">
@@ -3169,6 +3201,62 @@ const DASHBOARD_PURE = (function () {
     return { summaryText, pageInfoText }
   }
 
+  function clientNetworkView(network) {
+    const addresses = []
+    if (network && Array.isArray(network.lanAddresses)) {
+      for (const entry of network.lanAddresses) {
+        if (!entry || typeof entry !== 'object') continue
+        const address = typeof entry.address === 'string' ? entry.address.trim() : ''
+        if (address === '') continue
+        if (addresses.some((item) => item.address === address)) continue
+        const interfaceName = typeof entry.interface === 'string' ? entry.interface.trim() : ''
+        addresses.push({ address, interface: interfaceName })
+      }
+    }
+    const port = Number.isInteger(network?.port) && network.port > 0 && network.port <= 65535
+      ? network.port
+      : 8787
+    const primary = addresses[0] ?? null
+    const baseUrls = network && typeof network.baseUrls === 'object' ? network.baseUrls : {}
+    const baseUrl = (key) => (typeof baseUrls[key] === 'string' ? baseUrls[key] : '')
+    const listenHost = typeof network?.listenHost === 'string' && network.listenHost.trim() !== ''
+      ? network.listenHost.trim()
+      : '127.0.0.1'
+    const listenMode = network?.listenMode === 'all' || network?.listenMode === 'lan'
+      ? network.listenMode
+      : network?.lanListenEnabled === true
+        ? 'lan'
+        : 'loopback'
+    let note
+    if (addresses.length === 0) {
+      note = '未检测到局域网 IP；请确认设备已连接 Wi-Fi/以太网，或使用下方当前页面地址。'
+    } else if (listenMode === 'loopback') {
+      note = `当前网关仅监听 ${listenHost}；其他设备访问前请用 OPENCODE_PROXY_HOST=0.0.0.0 启动并重启网关。`
+    } else if (listenMode === 'all') {
+      note = `网关已监听所有网卡；如局域网设备无法连接，请检查系统防火墙是否放行 ${port} 端口。`
+    } else {
+      note = `网关当前监听局域网地址 ${listenHost}；请确认其他设备与网关在同一网段，并检查防火墙是否放行 ${port} 端口。`
+    }
+    if (addresses.length > 1) {
+      note += ` 检测到多个局域网 IP，下方 Base URL 使用第一个：${primary.address}。`
+    }
+    return {
+      available: addresses.length > 0,
+      addresses,
+      ipText: addresses.length > 0 ? addresses.map((item) => item.address).join(' / ') : '未检测到',
+      interfaceText: addresses.map((item) => item.interface).filter(Boolean).join(' / '),
+      primaryAddress: primary ? primary.address : null,
+      port,
+      listenHost,
+      listenMode,
+      lanListenEnabled: listenMode !== 'loopback',
+      openai: baseUrl('openai'),
+      anthropic: baseUrl('anthropic'),
+      gemini: baseUrl('gemini'),
+      note,
+    }
+  }
+
   return Object.freeze({
     API,
     MUTATION_HEADERS,
@@ -3219,6 +3307,7 @@ const DASHBOARD_PURE = (function () {
     quotaRemainingPercent,
     quotaTone,
     callsChromeText,
+    clientNetworkView,
   })
 })()
 
@@ -3274,6 +3363,7 @@ const DASHBOARD_PURE = (function () {
     quotaRemainingPercent,
     quotaTone,
     callsChromeText,
+    clientNetworkView,
   } = DASHBOARD_PURE
 
   const ROUTE_VIEWS = Object.freeze({
@@ -3664,6 +3754,7 @@ const DASHBOARD_PURE = (function () {
     lastUpdatedAt = new Date()
     hideBanner()
     renderChrome()
+    renderClientNetwork()
     renderOverview()
     renderTokenUsage()
     renderModelsMeta()
@@ -6776,6 +6867,18 @@ const DASHBOARD_PURE = (function () {
     setText('usage-origin-openai', `${origin}/openai/v1`)
     setText('usage-origin-anthropic', `${origin}/anthropic`)
     setText('usage-origin-gemini', `${origin}/google`)
+  }
+
+  function renderClientNetwork() {
+    const network = currentState && typeof currentState === 'object' ? currentState.network : null
+    const view = clientNetworkView(network)
+    setText('usage-lan-ip', view.ipText)
+    setText('usage-lan-interface', view.interfaceText ? `（${view.interfaceText}）` : '')
+    setText('usage-lan-note', view.note)
+    setText('usage-lan-openai', view.openai || '—')
+    setText('usage-lan-anthropic', view.anthropic || '—')
+    setText('usage-lan-gemini', view.gemini || '—')
+    setHidden('usage-lan-block', !view.available)
   }
 
   function bindEvents() {
