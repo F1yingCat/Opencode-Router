@@ -798,10 +798,43 @@ code { font-family: var(--mono); overflow-wrap: anywhere; }
 .quota-donut[data-tone="warn"] .quota-value { color: var(--warn-text); }
 .quota-donut[data-tone="danger"] .quota-value { color: var(--danger-text); }
 .quota-caption { font-size: 10px; line-height: 1.2; letter-spacing: 0.08em; color: var(--muted); }
-.quota-info { display: flex; flex-direction: column; align-items: center; gap: 2px; margin-top: 7px; min-width: 0; }
-.quota-name { margin: 0; font-size: 12.5px; font-weight: 600; line-height: 1.35; color: var(--text); }
-.quota-meta { margin: 0; font-size: 11px; line-height: 1.5; color: var(--muted); text-align: center; overflow-wrap: anywhere; }
-.catalog-bar {
+    .quota-info { display: flex; flex-direction: column; align-items: center; gap: 2px; margin-top: 7px; min-width: 0; }
+    .quota-name { margin: 0; font-size: 12.5px; font-weight: 600; line-height: 1.35; color: var(--text); }
+    .quota-meta { margin: 0; font-size: 11px; line-height: 1.5; color: var(--muted); text-align: center; overflow-wrap: anywhere; }
+    /* Monthly quota usage + expiry forecast chart */
+    .quota-forecast { margin-top: 14px; padding-top: 13px; border-top: 1px dashed var(--border-soft); }
+    .quota-forecast-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 10px; margin-bottom: 8px; }
+    .quota-forecast-head > div { min-width: 0; }
+    .quota-forecast-title { margin: 0; font-size: 1.12rem; font-weight: 700; line-height: 1.35; letter-spacing: -0.01em; color: var(--text); }
+    .quota-forecast-sub { margin: 4px 0 0; font-size: 12px; line-height: 1.55; color: var(--muted); overflow-wrap: anywhere; }
+    .quota-forecast-badge { flex: none; white-space: nowrap; }
+    .quota-forecast-chart { max-width: 640px; margin: 2px auto 0; }
+    .quota-forecast-svg { display: block; width: 100%; height: auto; overflow: visible; }
+    .quota-forecast-grid-line { stroke: rgba(148, 163, 184, 0.12); stroke-width: 1; }
+    .quota-forecast-grid-line.is-limit { stroke: rgba(148, 163, 184, 0.5); stroke-dasharray: 4 5; }
+    .quota-forecast-axis-text { fill: var(--muted); font-family: var(--mono); font-size: 11px; }
+    .quota-forecast-now-line { stroke: rgba(148, 163, 184, 0.3); stroke-width: 1; stroke-dasharray: 3 4; }
+    .quota-forecast-history-area { fill: url(#quota-forecast-history-gradient); }
+    .quota-forecast-projection-area { fill: url(#quota-forecast-projection-gradient); }
+    .quota-forecast-history-line { fill: none; stroke: #34D399; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 5px rgba(52, 211, 153, 0.35)); }
+    .quota-forecast-projection-line { fill: none; stroke: #FBBF24; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 5px rgba(251, 191, 36, 0.35)); }
+    .quota-forecast[data-tone="danger"] .quota-forecast-projection-line { stroke: #F87171; filter: drop-shadow(0 0 6px rgba(248, 113, 113, 0.45)); }
+    .quota-forecast-dot { fill: var(--bg-deep); stroke-width: 2.4; }
+    .quota-forecast-dot--history { stroke: #34D399; filter: drop-shadow(0 0 4px rgba(52, 211, 153, 0.55)); }
+    .quota-forecast-dot--projection { stroke: #FBBF24; filter: drop-shadow(0 0 4px rgba(251, 191, 36, 0.55)); }
+    .quota-forecast[data-tone="danger"] .quota-forecast-dot--projection { stroke: #F87171; }
+    .quota-forecast-end-label { fill: #FCD34D; font-family: var(--mono); font-size: 12px; font-weight: 700; }
+    .quota-forecast[data-tone="danger"] .quota-forecast-end-label { fill: var(--danger-text); }
+    .quota-forecast-empty { margin: 0; padding: 18px 8px; text-align: center; color: var(--muted); font-size: 12.5px; line-height: 1.6; border: 1px dashed var(--border-soft); border-radius: 10px; background: rgba(15, 23, 42, 0.22); }
+    .quota-forecast-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-top: 8px; }
+    .quota-forecast-daily { color: var(--text-soft); font-size: 12px; font-variant-numeric: tabular-nums; }
+    .quota-forecast-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; color: var(--muted); font-size: 11px; }
+    .quota-forecast-legend-item { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+    .quota-forecast-swatch { display: inline-block; width: 12px; height: 3px; border-radius: 999px; }
+    .quota-forecast-swatch--history { background: #34D399; }
+    .quota-forecast-swatch--projection { background: #FBBF24; }
+    .quota-forecast-swatch--limit { width: 14px; height: 0; border-top: 2px dashed rgba(148, 163, 184, 0.75); border-radius: 0; }
+    .catalog-bar {
   display: flex;
   gap: 3px;
   height: 12px;
@@ -1622,7 +1655,7 @@ input[type="search"]::-webkit-search-cancel-button { cursor: pointer; }
             <header class="card-head">
               <div>
                 <h3 id="quota-title">Go 套餐额度</h3>
-                <p class="card-sub">5h 滚动、本周与本月剩余额度；每 60 秒刷新，悬停查看重置时间。</p>
+                <p class="card-sub">5h 滚动、本周与本月剩余额度；月度预测按当前速度估算到期用量。每 60 秒刷新，悬停查看重置时间。</p>
               </div>
             </header>
             <div id="go-usage-pies" class="quota-donuts" role="group" aria-label="Go 套餐剩余额度">
@@ -1676,6 +1709,67 @@ input[type="search"]::-webkit-search-cancel-button { cursor: pointer; }
               </div>
             </div>
             <p id="meta-go-usage" class="sr-only">正在载入…</p>
+            <div class="quota-forecast" id="quota-forecast" data-tone="normal">
+              <div class="quota-forecast-head">
+                <div>
+                  <h4 id="quota-forecast-headline" class="quota-forecast-title">月度额度预测</h4>
+                  <p id="quota-forecast-sub" class="quota-forecast-sub">正在载入…</p>
+                </div>
+                <span id="quota-forecast-badge" class="badge badge-muted quota-forecast-badge">预计 —</span>
+              </div>
+              <div id="quota-forecast-chart" class="quota-forecast-chart" hidden>
+                <svg id="quota-forecast-svg" class="quota-forecast-svg" viewBox="0 0 460 236" role="img" aria-label="月度额度用量与到期预测图" focusable="false">
+                  <defs>
+                    <linearGradient id="quota-forecast-history-gradient" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stop-color="#34D399" stop-opacity="0.30"/>
+                      <stop offset="100%" stop-color="#34D399" stop-opacity="0"/>
+                    </linearGradient>
+                    <linearGradient id="quota-forecast-projection-gradient" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stop-color="#FBBF24" stop-opacity="0.26"/>
+                      <stop offset="100%" stop-color="#FBBF24" stop-opacity="0"/>
+                    </linearGradient>
+                  </defs>
+                  <g aria-hidden="true">
+                    <line id="quota-forecast-grid-line-0" class="quota-forecast-grid-line" x1="40" x2="448" y1="184" y2="184"/>
+                    <line id="quota-forecast-grid-line-1" class="quota-forecast-grid-line" x1="40" x2="448" y1="127.3" y2="127.3"/>
+                    <line id="quota-forecast-grid-line-2" class="quota-forecast-grid-line is-limit" x1="40" x2="448" y1="70.7" y2="70.7"/>
+                    <line id="quota-forecast-grid-line-3" class="quota-forecast-grid-line" x1="40" x2="448" y1="14" y2="14"/>
+                    <line id="quota-forecast-grid-line-4" class="quota-forecast-grid-line" x1="40" x2="448" y1="0" y2="0" display="none"/>
+                    <line id="quota-forecast-grid-line-5" class="quota-forecast-grid-line" x1="40" x2="448" y1="0" y2="0" display="none"/>
+                    <line id="quota-forecast-grid-line-6" class="quota-forecast-grid-line" x1="40" x2="448" y1="0" y2="0" display="none"/>
+                    <text id="quota-forecast-grid-label-0" class="quota-forecast-axis-text" x="31" y="188" text-anchor="end">0%</text>
+                    <text id="quota-forecast-grid-label-1" class="quota-forecast-axis-text" x="31" y="131.3" text-anchor="end">50%</text>
+                    <text id="quota-forecast-grid-label-2" class="quota-forecast-axis-text" x="31" y="74.7" text-anchor="end">100%</text>
+                    <text id="quota-forecast-grid-label-3" class="quota-forecast-axis-text" x="31" y="18" text-anchor="end">150%</text>
+                    <text id="quota-forecast-grid-label-4" class="quota-forecast-axis-text" x="31" y="0" text-anchor="end" display="none">150%</text>
+                    <text id="quota-forecast-grid-label-5" class="quota-forecast-axis-text" x="31" y="0" text-anchor="end" display="none">150%</text>
+                    <text id="quota-forecast-grid-label-6" class="quota-forecast-axis-text" x="31" y="0" text-anchor="end" display="none">150%</text>
+                    <line id="quota-forecast-now-line" class="quota-forecast-now-line" x1="0" x2="0" y1="14" y2="184"/>
+                    <path id="quota-forecast-history-area" class="quota-forecast-history-area" d=""/>
+                    <path id="quota-forecast-projection-area" class="quota-forecast-projection-area" d=""/>
+                    <polyline id="quota-forecast-history-line" class="quota-forecast-history-line" points=""/>
+                    <polyline id="quota-forecast-projection-line" class="quota-forecast-projection-line" points=""/>
+                    <circle id="quota-forecast-current-dot" class="quota-forecast-dot quota-forecast-dot--history" cx="0" cy="0" r="4"/>
+                    <circle id="quota-forecast-end-dot" class="quota-forecast-dot quota-forecast-dot--projection" cx="0" cy="0" r="4"/>
+                    <text id="quota-forecast-end-label" class="quota-forecast-end-label" x="448" y="0" text-anchor="end">—</text>
+                    <text id="quota-forecast-x-label-0" class="quota-forecast-axis-text" x="40" y="216" text-anchor="start">—</text>
+                    <text id="quota-forecast-x-label-1" class="quota-forecast-axis-text" x="176" y="216" text-anchor="middle">—</text>
+                    <text id="quota-forecast-x-label-2" class="quota-forecast-axis-text" x="312" y="216" text-anchor="middle">—</text>
+                    <text id="quota-forecast-x-label-3" class="quota-forecast-axis-text" x="448" y="216" text-anchor="end">—</text>
+                  </g>
+                </svg>
+              </div>
+              <p id="quota-forecast-empty" class="quota-forecast-empty">正在载入月度额度预测…</p>
+              <div id="quota-forecast-foot" class="quota-forecast-foot" hidden>
+                <span id="quota-forecast-daily" class="quota-forecast-daily">日均 —</span>
+                <span class="quota-forecast-legend" aria-hidden="true">
+                  <span class="quota-forecast-legend-item"><span class="quota-forecast-swatch quota-forecast-swatch--history"></span>用量</span>
+                  <span class="quota-forecast-legend-item"><span class="quota-forecast-swatch quota-forecast-swatch--projection"></span>预测</span>
+                  <span class="quota-forecast-legend-item"><span class="quota-forecast-swatch quota-forecast-swatch--limit"></span>月度上限</span>
+                </span>
+              </div>
+              <p id="quota-forecast-summary" class="sr-only">正在载入月度额度预测…</p>
+            </div>
           </article>
 
           <article class="card overview-top5" aria-labelledby="model-dist-title">
@@ -3257,6 +3351,172 @@ const DASHBOARD_PURE = (function () {
     }
   }
 
+  function quotaForecastView(forecast) {
+    if (!forecast || typeof forecast !== 'object') return { available: false }
+    const toMs = (value) => {
+      if (typeof value === 'number' && Number.isFinite(value)) return value
+      if (typeof value === 'string' && value.trim() !== '') return Date.parse(value)
+      return Number.NaN
+    }
+    const asOfMs = toMs(forecast.asOf)
+    const startMs = toMs(forecast.periodStart)
+    const endMs = toMs(forecast.resetsAt)
+    const used =
+      typeof forecast.usedPercent === 'number'
+      && Number.isFinite(forecast.usedPercent)
+      && forecast.usedPercent >= 0
+        ? forecast.usedPercent
+        : Number.NaN
+    const projected =
+      typeof forecast.projectedPercent === 'number'
+      && Number.isFinite(forecast.projectedPercent)
+      && forecast.projectedPercent >= 0
+        ? forecast.projectedPercent
+        : Number.NaN
+    const daily =
+      typeof forecast.dailyAveragePercent === 'number'
+      && Number.isFinite(forecast.dailyAveragePercent)
+      && forecast.dailyAveragePercent >= 0
+        ? forecast.dailyAveragePercent
+        : Number.NaN
+    if (
+      ![asOfMs, startMs, endMs, used, projected, daily].every(Number.isFinite)
+      || endMs <= startMs
+      || asOfMs <= startMs
+      || asOfMs > endMs
+    ) {
+      return { available: false }
+    }
+
+    const LEFT = 40
+    const RIGHT = 448
+    const TOP = 14
+    const BOTTOM = 184
+    const WIDTH = RIGHT - LEFT
+    const HEIGHT = BOTTOM - TOP
+    const CHART_CAP = 300
+    const round1 = (value) => Math.round(value * 10) / 10
+    const xOf = (ms) => LEFT + ((ms - startMs) / (endMs - startMs)) * WIDTH
+    const chartMax = Math.min(Math.max(used, projected, 100), CHART_CAP)
+    const yMax = Math.max(150, Math.ceil(chartMax / 50) * 50)
+    const yOf = (percent) => BOTTOM - (Math.min(Math.max(percent, 0), yMax) / yMax) * HEIGHT
+    const dateCn = (ms, withYear = false) => {
+      const date = new Date(ms)
+      const monthDay = `${date.getMonth() + 1}月${date.getDate()}日`
+      return withYear ? `${date.getFullYear()}年${monthDay}` : monthDay
+    }
+
+    const usedRounded = Math.round(used)
+    const projectedRounded = Math.round(projected)
+    const dailyText = `${daily.toFixed(1)}%`
+    const willExceed = forecast.willExceed === true || projected >= 100
+    const resetDate = dateCn(endMs, true)
+    const headline = `月度额度已用 ${usedRounded}%`
+    const subtitle = projected > CHART_CAP
+      ? `Go 用量 · ${resetDate}续费 · 按当前速度，预计达到 ${projectedRounded}%`
+      : `Go 用量 · ${resetDate}续费 · 按当前速度，将达到 ${projectedRounded}%`
+    const endLabel = projected > CHART_CAP ? `>${CHART_CAP}%` : `${projectedRounded}%`
+    const summary =
+      `月度额度已用 ${usedRounded}%，按当前速度预计到 ${resetDate}续费时达到 ${projectedRounded}%（日均 ${dailyText}）。`
+      + (willExceed ? '预计将超过 100% 月度上限。' : '预计不会超过 100% 月度上限。')
+
+    const rawHistory = Array.isArray(forecast.history) ? forecast.history : []
+    const samples = []
+    for (const entry of rawHistory) {
+      if (!entry || typeof entry !== 'object') continue
+      const ms = toMs(entry.at)
+      if (!Number.isFinite(ms) || ms < startMs || ms > asOfMs) continue
+      if (typeof entry.percent !== 'number' || !Number.isFinite(entry.percent) || entry.percent < 0) continue
+      samples.push({ ms, percent: entry.percent })
+    }
+    samples.sort((left, right) => left.ms - right.ms)
+    const deduped = []
+    for (const item of samples) {
+      if (deduped.length > 0 && deduped[deduped.length - 1].ms === item.ms) {
+        deduped[deduped.length - 1] = item
+      } else {
+        deduped.push(item)
+      }
+    }
+    const history = []
+    if (deduped.length === 0 || deduped[0].ms > startMs) history.push({ ms: startMs, percent: 0 })
+    for (const item of deduped) {
+      if (history.length > 0 && history[history.length - 1].ms === item.ms) {
+        history[history.length - 1] = item
+      } else {
+        history.push(item)
+      }
+    }
+    if (history[history.length - 1].ms === asOfMs) {
+      history[history.length - 1] = { ms: asOfMs, percent: used }
+    } else {
+      history.push({ ms: asOfMs, percent: used })
+    }
+
+    const historyXY = history.map((item) => ({
+      x: round1(xOf(item.ms)),
+      y: round1(yOf(item.percent)),
+    }))
+    const historyLinePoints = historyXY.map((point) => `${point.x},${point.y}`).join(' ')
+    const historyAreaPath =
+      `M ${historyXY[0].x} ${BOTTOM} L `
+      + historyXY.map((point) => `${point.x} ${point.y}`).join(' L ')
+      + ` L ${historyXY[historyXY.length - 1].x} ${BOTTOM} Z`
+    const currentPoint = {
+      x: round1(xOf(asOfMs)),
+      y: round1(yOf(used)),
+    }
+    const endPoint = {
+      x: RIGHT,
+      y: round1(yOf(projected)),
+    }
+    const projectionLinePoints = `${currentPoint.x},${currentPoint.y} ${endPoint.x},${endPoint.y}`
+    const projectionAreaPath =
+      `M ${currentPoint.x} ${BOTTOM} L ${currentPoint.x} ${currentPoint.y} `
+      + `L ${endPoint.x} ${endPoint.y} L ${endPoint.x} ${BOTTOM} Z`
+    const endLabelY = endPoint.y < 30 ? round1(endPoint.y + 16) : round1(endPoint.y - 10)
+
+    const yTicks = []
+    for (let value = 0; value <= yMax; value += 50) {
+      yTicks.push({ value, y: round1(yOf(value)), label: `${value}%` })
+    }
+    const xLabels = [0, 1 / 3, 2 / 3, 1].map((fraction, index) => {
+      const ms = startMs + (endMs - startMs) * fraction
+      return {
+        x: index === 0 ? LEFT : index === 3 ? RIGHT : round1(LEFT + WIDTH * fraction),
+        y: 216,
+        text: dateCn(ms),
+        anchor: index === 0 ? 'start' : index === 3 ? 'end' : 'middle',
+      }
+    })
+
+    return {
+      available: true,
+      headline,
+      subtitle,
+      badgeText: `预计 ${projectedRounded}%`,
+      badgeClass: willExceed ? 'badge badge-danger quota-forecast-badge' : 'badge badge-warn quota-forecast-badge',
+      dailyText: `日均 ${dailyText}`,
+      summary,
+      tone: willExceed ? 'danger' : 'normal',
+      willExceed,
+      usedRounded,
+      projectedRounded,
+      endLabel,
+      yMax,
+      yTicks,
+      xLabels,
+      historyLinePoints,
+      historyAreaPath,
+      projectionLinePoints,
+      projectionAreaPath,
+      currentDot: currentPoint,
+      endDot: endPoint,
+      endLabelPos: { x: RIGHT - 2, y: endLabelY },
+      nowLine: { x: currentPoint.x, y1: TOP, y2: BOTTOM },
+    }
+  }
+
   return Object.freeze({
     API,
     MUTATION_HEADERS,
@@ -3308,6 +3568,7 @@ const DASHBOARD_PURE = (function () {
     quotaTone,
     callsChromeText,
     clientNetworkView,
+    quotaForecastView,
   })
 })()
 
@@ -3364,6 +3625,7 @@ const DASHBOARD_PURE = (function () {
     quotaTone,
     callsChromeText,
     clientNetworkView,
+    quotaForecastView,
   } = DASHBOARD_PURE
 
   const ROUTE_VIEWS = Object.freeze({
@@ -3484,7 +3746,7 @@ const DASHBOARD_PURE = (function () {
   let lastUpdatedAt = null
   let stateInFlight = false
   let pollTimer = null
-  let goUsageState = { status: 'idle', usage: null, fetchedAt: null, error: null, lastAttemptMs: 0 }
+  let goUsageState = { status: 'idle', usage: null, forecast: null, fetchedAt: null, error: null, lastAttemptMs: 0 }
   let goUsageInFlight = false
 
   let route = 'overview'
@@ -4537,7 +4799,107 @@ const DASHBOARD_PURE = (function () {
     }
   }
 
+  function renderQuotaForecast() {
+    const container = byId('quota-forecast')
+    if (!container) return
+    const loading = goUsageState.status === 'loading' || goUsageState.status === 'idle'
+    const view = quotaForecastView(goUsageState.forecast)
+    if (!view.available) {
+      container.dataset.tone = 'normal'
+      setText('quota-forecast-headline', '月度额度预测')
+      setText('quota-forecast-sub', loading ? '正在载入…' : '等待月度额度数据')
+      const badge = byId('quota-forecast-badge')
+      if (badge) {
+        badge.className = 'badge badge-muted quota-forecast-badge'
+        badge.textContent = '预计 —'
+      }
+      setHidden('quota-forecast-chart', true)
+      setHidden('quota-forecast-foot', true)
+      setText(
+        'quota-forecast-empty',
+        loading ? '正在载入月度额度预测…' : '当前没有可用的月度额度或到期时间，暂时无法预测。',
+      )
+      setHidden('quota-forecast-empty', false)
+      setText('quota-forecast-summary', loading ? '正在载入月度额度预测。' : '月度额度预测不可用。')
+      return
+    }
+
+    container.dataset.tone = view.tone
+    setText('quota-forecast-headline', view.headline)
+    setText('quota-forecast-sub', view.subtitle)
+    const badge = byId('quota-forecast-badge')
+    if (badge) {
+      badge.className = view.badgeClass
+      badge.textContent = view.badgeText
+    }
+    setHidden('quota-forecast-chart', false)
+    setHidden('quota-forecast-empty', true)
+    setHidden('quota-forecast-foot', false)
+    setText('quota-forecast-daily', view.dailyText)
+    setText('quota-forecast-summary', view.summary)
+    const svg = byId('quota-forecast-svg')
+    if (svg) {
+      svg.setAttribute(
+        'aria-label',
+        `月度额度用量与到期预测：${view.headline}，预计达到 ${view.projectedRounded}%`,
+      )
+    }
+    const setAttr = (id, name, value) => {
+      const node = byId(id)
+      if (node) node.setAttribute(name, String(value))
+    }
+    for (let index = 0; index < 7; index += 1) {
+      const line = byId(`quota-forecast-grid-line-${index}`)
+      const label = byId(`quota-forecast-grid-label-${index}`)
+      const tick = view.yTicks[index]
+      if (!tick) {
+        if (line) line.setAttribute('display', 'none')
+        if (label) label.setAttribute('display', 'none')
+        continue
+      }
+      if (line) {
+        line.removeAttribute('display')
+        line.setAttribute('y1', tick.y)
+        line.setAttribute('y2', tick.y)
+        line.setAttribute(
+          'class',
+          tick.value === 100 ? 'quota-forecast-grid-line is-limit' : 'quota-forecast-grid-line',
+        )
+      }
+      if (label) {
+        label.removeAttribute('display')
+        label.setAttribute('y', String(Math.round((tick.y + 4) * 10) / 10))
+        label.textContent = tick.label
+      }
+    }
+    for (let index = 0; index < 4; index += 1) {
+      const xTick = view.xLabels[index]
+      const node = byId(`quota-forecast-x-label-${index}`)
+      if (!node || !xTick) continue
+      node.setAttribute('x', xTick.x)
+      node.setAttribute('y', xTick.y)
+      node.setAttribute('text-anchor', xTick.anchor)
+      node.textContent = xTick.text
+    }
+    setAttr('quota-forecast-now-line', 'x1', view.nowLine.x)
+    setAttr('quota-forecast-now-line', 'x2', view.nowLine.x)
+    setAttr('quota-forecast-now-line', 'y1', view.nowLine.y1)
+    setAttr('quota-forecast-now-line', 'y2', view.nowLine.y2)
+    setAttr('quota-forecast-history-area', 'd', view.historyAreaPath)
+    setAttr('quota-forecast-projection-area', 'd', view.projectionAreaPath)
+    setAttr('quota-forecast-history-line', 'points', view.historyLinePoints)
+    setAttr('quota-forecast-projection-line', 'points', view.projectionLinePoints)
+    setAttr('quota-forecast-current-dot', 'cx', view.currentDot.x)
+    setAttr('quota-forecast-current-dot', 'cy', view.currentDot.y)
+    setAttr('quota-forecast-end-dot', 'cx', view.endDot.x)
+    setAttr('quota-forecast-end-dot', 'cy', view.endDot.y)
+    setAttr('quota-forecast-end-label', 'x', view.endLabelPos.x)
+    setAttr('quota-forecast-end-label', 'y', view.endLabelPos.y)
+    setText('quota-forecast-end-label', view.endLabel)
+  }
+
   function renderGoUsage() {
+    renderQuotaForecast()
     const container = byId('go-usage-pies')
     const summaryEl = byId('meta-go-usage')
     if (!container) return
@@ -4611,15 +4973,33 @@ const DASHBOARD_PURE = (function () {
         next = {
           status: 'ok',
           usage: result.payload.usage,
+          forecast:
+            result.payload.forecast && typeof result.payload.forecast === 'object'
+              ? result.payload.forecast
+              : null,
           fetchedAt: result.payload.fetchedAt || null,
           error: null,
           lastAttemptMs: Date.now(),
         }
       } else {
-        next = { status: 'error', usage: null, fetchedAt: null, error: 'unavailable', lastAttemptMs: Date.now() }
+        next = {
+          status: 'error',
+          usage: null,
+          forecast: null,
+          fetchedAt: null,
+          error: 'unavailable',
+          lastAttemptMs: Date.now(),
+        }
       }
     } catch {
-      next = { status: 'error', usage: null, fetchedAt: null, error: 'unavailable', lastAttemptMs: Date.now() }
+      next = {
+        status: 'error',
+        usage: null,
+        forecast: null,
+        fetchedAt: null,
+        error: 'unavailable',
+        lastAttemptMs: Date.now(),
+      }
     } finally {
       goUsageInFlight = false
     }

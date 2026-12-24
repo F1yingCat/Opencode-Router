@@ -71,6 +71,7 @@ cmd /c "npm.cmd start"
 | `src/usage.mjs` | JSON/SSE usage 与费用/billing source 旁路提取 |
 | `src/calls.mjs` | 调用记录（默认全量）、JSONL 追加 / 可选重写、筛选、统计 |
 | `src/admin.mjs` | 管理 API 与单文件控制台托管、状态组装、输入校验 |
+| `src/go-usage.mjs` | Go 月度额度周期计算、稀疏采样持久化（`go-usage-history.json`）与按当前速度的到期预测 |
 | `src/proxy.mjs` | HTTP 服务器：管理端分发、鉴权、路由、上游尝试与故障转移、流式转发、错误响应、调用记录 |
 | `src/session.mjs` | `x-opencode-session` 来源解析与默认会话持久化 |
 | `public/admin.html` | 自包含中文控制台（内联 CSS/JS/SVG） |

@@ -11,7 +11,7 @@
 | `OPENCODE_ADMIN_ALLOW_LAN` | 未设置（关闭） | 设为 `1`、`true`、`yes` 或 `on`（不区分大小写）后，允许私有/局域网地址访问管理端 `/admin`（仍需 `Host` 为私有 IP 字面量；回环地址始终可用）。默认关闭。管理端无登录密码，开启后同一网络内可访问该端口的设备可以读取完整虚拟密钥并修改配置，仅限可信局域网并配合防火墙限制来源 |
 | `OPENCODE_UPSTREAM` | 未设置；默认 `https://opencode.ai/inference/go` | 上游根地址。优先级：`OPENCODE_UPSTREAM` > 已保存的 `upstream.baseUrl` > 默认值。必须是绝对的 `http://` 或 `https://` URL，且只含协议、主机（可带端口）与路径，不得包含用户信息（`user:pass@`）、查询串（`?…`）或片段（`#…`）；缺少结尾 `/` 时会补一个；非法值导致启动失败。保存的值若非法则忽略并回退到默认上游 |
 | `OPENCODE_API_KEY` | 未设置 | 上游 API Key。优先级：`OPENCODE_API_KEY` > 已保存的 `upstream.apiKey` > 无。必须只含可见 ASCII 字符（空白表示未设置）；非法值导致启动失败。保存的值若非法则忽略（视为未配置） |
-| `OPENCODE_DATA_DIR` | 未设置；默认 `<工具目录>/data` | 数据目录，存放 `config.json`、`models.json`、`model-availability.json`、`calls.jsonl`、`token-usage.json`、`session-id`。相对路径按 `proxy.mjs` 所在目录解析；空值忽略 |
+| `OPENCODE_DATA_DIR` | 未设置；默认 `<工具目录>/data` | 数据目录，存放 `config.json`、`models.json`、`model-availability.json`、`calls.jsonl`、`token-usage.json`、`go-usage-history.json`、`session-id`。相对路径按 `proxy.mjs` 所在目录解析；空值忽略 |
 | `OPENCODE_SESSION_ID` | 未设置 | 固定的默认会话 ID。必须为 1–200 个可见 ASCII 字符；非法值被忽略并回退到持久化会话文件 |
 | `OPENCODE_SESSION_FILE` | 未设置；默认 `<数据目录>/session-id` | 持久化默认会话 ID 的文件路径。相对路径按 `proxy.mjs` 所在目录解析；空值忽略。设置有效的 `OPENCODE_SESSION_ID` 时不依赖该文件 |
 
@@ -126,7 +126,7 @@ node proxy.mjs
 
 - 本地冷却是对 `402`/`403`/`404`/`429` 与首个输出超时的短期故障转移退避（默认 600 秒；限流类可带更长的 `Retry-After`）；冷却到期后，下一次请求会自动重新尝试，不需要手动点「清除冷却与不可用」，该按钮也不会刷新或修改 OpenCode 的额度。地区/训练许可不可用标记不会自动过期：它会持久保存，直到手动清除或该模型直接调用成功。
 - Go 付费额度按官方规则重置：5 小时滚动窗口、周限额（每周一 00:00 UTC 重置）、月额度（按账单周期重置）；`GET https://opencode.ai/inference/go/v1/usage` 返回 `rolling`、`weekly`、`monthly` 的 `resetsAt`。达到限额后官方提示可继续使用免费模型。见 [Go 文档](https://opencode.ai/docs/console/go/#usage-limits)。
-- Go 额度接口 `GET https://opencode.ai/inference/go/v1/usage` 返回的是三个窗口的**已用百分比**（`percent`）与重置时间（`resetsAt`），不是美元余额；控制台「Go 套餐额度」环形进度把它换算为剩余百分比展示。Console 的美元余额/credits 目前只在 Console 的 Billing 界面可见，Console API v2（`/console/api/v2` 发现文档与 OpenAPI）没有余额查询端点；用量导出 CSV 需要 `usage:read` 且仅 owner/admin 可用。当前推理 Key 为 `oc_sk_...` 的 scoped key，权限只有 `models:read`、`models:request`。
+- Go 额度接口 `GET https://opencode.ai/inference/go/v1/usage` 返回的是三个窗口的**已用百分比**（`percent`）与重置时间（`resetsAt`），不是美元余额；控制台「Go 套餐额度」环形进度把它换算为剩余百分比展示。上游不提供历史曲线：代理在每次成功获取额度时把月度已用百分比稀疏采样到 `data/go-usage-history.json`（15 分钟节流、只保留当前重置周期），控制台据此绘制绿色历史用量线与日均用量，并从周期起点按“当前已用百分比 × 总周期 / 已过时间”线性推算到 `resetsAt`，得到琥珀色预测线、预计达到百分比和是否超过 100% 月度上限（超出后转红）。预测只是按当前速度的简单外推，不是官方承诺；时间过短或缺少有效 `resetsAt` 时接口返回 `forecast: null`，控制台显示不可用提示。Console 的美元余额/credits 目前只在 Console 的 Billing 界面可见，Console API v2（`/console/api/v2` 发现文档与 OpenAPI）没有余额查询端点；用量导出 CSV 需要 `usage:read` 且仅 owner/admin 可用。当前推理 Key 为 `oc_sk_...` 的 scoped key，权限只有 `models:read`、`models:request`。
 - 免费模型由 OpenCode 控制，多为限时免费。官方目前只明确 `subq-savant-1.4-free` 有独立的每日请求上限，未公布该每日限额的重置时刻；其他免费模型未列出每日限额。官方还提示免费层聊天模型仅限 OpenCode 客户端使用，其他客户端即使带 API Key 也可能收到 HTTP 403，第三方客户端应使用付费模型或 Go 订阅（实际可用性以账户权限为准）。见 [Console 模型文档](https://opencode.ai/docs/console/models/#free-models) 与 [Inference API](https://opencode.ai/docs/console/api/inference/)。
 - Go 免费模型还有地区与训练许可限制：上游 `/v1/models` 的 `go` 元数据给出模型级 `training`、`limited_regions`、`zdr`、`monthly_usage` 与 `featured`（目录缓存与 `GET /admin/api/state` 会保留；控制台在模型列表/免费队列显示「需训练许可」「部分地区受限」「ZDR」标签，并在目录卡片汇总数量与悬停说明）。`limited_regions` 只说明部分地区会被拒，不提供具体国家名单或账户地区权限；`training` 只说明模型需要训练许可，账户是否开启「Allow paid endpoints that train on request data」也不在列表中；`monthly_usage` 是各套餐的月额度（如 `go`/`go-plus`/`go-teams`），仅随目录保留，不参与本地限额计算。官方列明 `beam-contributor` 需训练许可且在中国大陆（含香港、澳门）、俄罗斯等部分地区不可用；`iceman-contributor-free` 同样需要该训练许可；`subq-savant-1.4-free` 不需要训练许可但同样标记部分地区受限。**标记 `limited_regions=true` 只是模型级提示，不代表当前地区不可用**；实际是否受限以调用结果为准。地区不可用时上游直接返回 `403`（如 `RegionError: This model is not available in your country`），训练许可缺失同样返回 `403`；代理会识别这些 403 并把该模型持久标记为不可用（`region`/`training`），`auto` 跳过它，控制台「清除冷却与不可用」或直接调用成功后恢复；泛化的 403（如仅 `Forbidden`）仍按付费冷却处理。请求头、User-Agent 或模拟 OpenCode 客户端都不能绕过这些限制。不需要该模型时可在控制台禁用或移出其免费队列。见 [Go 文档](https://opencode.ai/docs/console/go/#enable-restricted-models)。
 - Console 免费层模型（如 `deepseek-v4.1-flash-free`、`hy4-flash-free`、`iceman-free` 等）与 Go 免费模型是两套目录：它们不在 Go `/v1/models` 中，官方要求通过 OpenCode 客户端使用；用 API Key 走 Console 端点会被拒（实测 `429 FreeUsageLimitError`），走 Go 端点返回 400。Go 目录里不带 `-free` 的 `deepseek-v4.1-flash`、`hy4-flash` 等是付费模型（按量计价并计入 Go 月额度），因此不会进入免费队列。见 [Console 模型文档](https://opencode.ai/docs/console/models/#free-models)。
@@ -162,6 +162,7 @@ node proxy.mjs
 | `<数据目录>/model-availability.json` | 学习到的免费模型地区/训练许可不可用标记：`{ version: 1, unavailable: { "<模型ID>": { reason: "region" \| "training", status: 403, detectedAt } } }`；首次标记时创建，原子写入；只保存原因/状态/时间，不保存错误体或密钥。缺失/损坏按空状态启动（下次写入会覆盖坏文件），写入失败不影响请求与内存状态；手动清除或直接调用成功时同步移除条目 |
 | `<数据目录>/calls.jsonl` | 每行一条调用记录 JSON；首次记录调用时创建；追加写入；默认不截断（嵌入方可选 `maxRecords` / `maxBytes` 重写）；启动读取全部合法行，坏行跳过 |
 | `<数据目录>/token-usage.json` | 跨重启累计 Token 用量账本：`{ version, free, paid, byModel }`；首次记录调用时创建（或从没有账本的旧数据启动时由当前调用记录初始化）；每次记录后原子写入；写入失败不影响请求与内存累计；账本损坏/缺失时按当前调用记录重建 |
+| `<数据目录>/go-usage-history.json` | 月度 Go 套餐额度采样历史：`{ version: 1, resetsAt, samples: [{ at, percent }] }`；首次成功获取 Go 额度时创建，每个当前周期每 15 分钟最多追加一条、最多保留 3200 条，`resetsAt` 变化（新周期）时清空旧周期；API 响应会把历史下采样到最多 240 个点并并入当前实时点。只含时间戳与已用百分比，不含密钥或请求内容；原子写入（支持平台 `0600`），损坏/缺失按空历史处理，写入失败不影响额度接口与预测 |
 | `<数据目录>/session-id` | 默认会话 ID（`ses_<32位十六进制>`）；启动时若未设置有效的 `OPENCODE_SESSION_ID` 则读取/生成并持久化；已有合法值继续使用；非法内容会被重新生成并覆盖 |
 
 `config.json` 结构示例（首次生成的真实密钥会替换占位符；`freeModels` 初始为空，目录刷新后自动填充）：
@@ -193,6 +194,7 @@ node proxy.mjs
 - `upstream.baseUrl` / `upstream.apiKey` 为空表示未保存对应值；生效值仍可由环境变量提供。保存的非法值会被忽略（Base URL 回退默认值，Key 视为未配置）。
 - 通过控制台或 `PUT /admin/api/upstream` 保存的 Key 会明文写入 `upstream.apiKey`；使用 `OPENCODE_API_KEY` 环境变量时，保存字段可以保持为空，状态中的 `apiKeySource` 显示 `env`。
 - `config.json` 中的 `keys` 是唯一保存虚拟密钥的位置；不要把它们写进其他文件或分享 `data/`。
+- `go-usage-history.json` 只保存月度额度百分比和时间戳，不保存上游 Key、虚拟密钥、请求/响应内容；它仍位于 `data/` 下，请与整个数据目录一起保护，不要提交。
 - 项目 `.gitignore` 忽略 `data/`、`node_modules/`、`test/`、`.uiux-review/`、`.tmp-*`、日志和本地 `.env` 文件，避免把本地配置/密钥或本地测试文件误加入版本控制。
-- 删除数据目录会重置为全新状态：下次启动生成新虚拟密钥、重新拉取目录、调用历史清空（默认会话也会重新生成）。
+- 删除数据目录会重置为全新状态：下次启动生成新虚拟密钥、重新拉取目录、调用历史与月度额度采样历史清空（默认会话也会重新生成）。
 - 调用记录中不会保存请求/响应体、请求头、Authorization 值或查询串；调用记录只含白名单元数据。数据目录中的 `config.json` 仍会保存配置里的虚拟密钥和（若通过控制台保存的）上游 Key。

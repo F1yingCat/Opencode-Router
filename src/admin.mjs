@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { networkInterfaces as osNetworkInterfaces } from 'node:os'
+import path from 'node:path'
 
 import { checkAdminAccess, checkAdminMutation } from './auth.mjs'
 import {
@@ -11,6 +12,11 @@ import {
   validateApiKey,
 } from './config.mjs'
 import { isFreeChatModel, refreshCatalogForConfig } from './models.mjs'
+import {
+  buildMonthlyForecast,
+  GO_USAGE_HISTORY_FILE,
+  recordMonthlyUsageSample,
+} from './go-usage.mjs'
 
 /**
  * Admin API and dashboard static hosting for the OpenCode Go gateway.
@@ -647,7 +653,8 @@ export function createAdminApi({
   }
 
   async function fetchGoUsage() {
-    const fetchedAt = readClock(now).toISOString()
+    const fetchedAtMs = readClock(now).getTime()
+    const fetchedAt = new Date(fetchedAtMs).toISOString()
     const upstream = resolveUpstreamSettings(runtime, configStore.get())
     if (
       typeof upstream.baseUrl !== 'string'
@@ -655,14 +662,14 @@ export function createAdminApi({
       || typeof upstream.apiKey !== 'string'
       || upstream.apiKey === ''
     ) {
-      return { usage: null, fetchedAt, error: GO_USAGE_UNAVAILABLE }
+      return { usage: null, forecast: null, fetchedAt, error: GO_USAGE_UNAVAILABLE }
     }
     let url
     try {
       const base = upstream.baseUrl.endsWith('/') ? upstream.baseUrl : `${upstream.baseUrl}/`
       url = new URL('v1/usage', base)
     } catch {
-      return { usage: null, fetchedAt, error: GO_USAGE_UNAVAILABLE }
+      return { usage: null, forecast: null, fetchedAt, error: GO_USAGE_UNAVAILABLE }
     }
     const controller = new AbortController()
     const timer = setTimeout(() => {
@@ -681,14 +688,35 @@ export function createAdminApi({
         signal: controller.signal,
       })
       if (!response || response.ok !== true) {
-        return { usage: null, fetchedAt, error: GO_USAGE_UNAVAILABLE }
+        return { usage: null, forecast: null, fetchedAt, error: GO_USAGE_UNAVAILABLE }
       }
       const payload = await response.json()
       const usage = normalizeGoUsage(payload)
-      if (usage === null) return { usage: null, fetchedAt, error: GO_USAGE_UNAVAILABLE }
-      return { usage, fetchedAt, error: null }
+      if (usage === null) return { usage: null, forecast: null, fetchedAt, error: GO_USAGE_UNAVAILABLE }
+      let forecast = null
+      const monthly = usage.monthly
+      if (monthly && typeof monthly.percent === 'number' && typeof monthly.resetsAt === 'string') {
+        const historyPath =
+          typeof runtime?.dataDir === 'string' && runtime.dataDir !== ''
+            ? path.join(runtime.dataDir, GO_USAGE_HISTORY_FILE)
+            : null
+        const samples = historyPath !== null
+          ? recordMonthlyUsageSample(historyPath, {
+              atMs: fetchedAtMs,
+              percent: monthly.percent,
+              resetsAt: monthly.resetsAt,
+            })
+          : [{ at: fetchedAt, percent: monthly.percent }]
+        forecast = buildMonthlyForecast({
+          nowMs: fetchedAtMs,
+          usedPercent: monthly.percent,
+          resetsAt: monthly.resetsAt,
+          samples,
+        })
+      }
+      return { usage, forecast, fetchedAt, error: null }
     } catch {
-      return { usage: null, fetchedAt, error: GO_USAGE_UNAVAILABLE }
+      return { usage: null, forecast: null, fetchedAt, error: GO_USAGE_UNAVAILABLE }
     } finally {
       clearTimeout(timer)
     }
