@@ -15,7 +15,8 @@ import { writeFileAtomic } from './atomic-file.mjs'
 
 export const GO_USAGE_HISTORY_VERSION = 1
 export const GO_USAGE_HISTORY_FILE = 'go-usage-history.json'
-export const GO_USAGE_SAMPLE_INTERVAL_MS = 15 * 60 * 1000
+export const GO_USAGE_POLL_INTERVAL_MS = 60 * 60 * 1000
+export const GO_USAGE_SAMPLE_INTERVAL_MS = GO_USAGE_POLL_INTERVAL_MS
 export const GO_USAGE_MAX_SAMPLES = 3200
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -202,8 +203,9 @@ function readHistoryFile(filePath, window) {
 
 /**
  * Record a sparse monthly usage sample for the current cycle. Samples are
- * throttled to one per `minIntervalMs`; malformed files and write failures
- * never throw (the caller still receives the in-memory samples).
+ * throttled to one per `minIntervalMs` (default: hourly, matching the
+ * upstream poll interval); malformed files and write failures never throw
+ * (the caller still receives the in-memory samples).
  *
  * @returns {{ at: string, percent: number }[]} current-cycle samples
  */

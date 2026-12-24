@@ -15,6 +15,7 @@ import { isFreeChatModel, refreshCatalogForConfig } from './models.mjs'
 import {
   buildMonthlyForecast,
   GO_USAGE_HISTORY_FILE,
+  GO_USAGE_POLL_INTERVAL_MS,
   recordMonthlyUsageSample,
 } from './go-usage.mjs'
 
@@ -570,8 +571,20 @@ export function createAdminApi({
   getRuntimeInfo = () => ({ startedAt: null, activeRequests: 0, uptimeSeconds: 0, activeCalls: [] }),
   fetchImpl = fetch,
   now = () => new Date(),
+  goUsagePollIntervalMs = GO_USAGE_POLL_INTERVAL_MS,
 } = {}) {
   const allowLanAdmin = runtime?.adminAllowLan === true
+  const goUsagePollMs =
+    typeof goUsagePollIntervalMs === 'number'
+    && Number.isFinite(goUsagePollIntervalMs)
+    && goUsagePollIntervalMs > 0
+      ? Math.max(1, Math.floor(goUsagePollIntervalMs))
+      : GO_USAGE_POLL_INTERVAL_MS
+  let goUsageCache = null
+  let goUsageInFlight = null
+  let goUsageBackgroundTimer = null
+  let goUsageClosed = false
+  let goUsageGeneration = 0
 
   function readActiveCalls(value) {
     if (!Array.isArray(value)) return []
@@ -652,9 +665,11 @@ export function createAdminApi({
     return normalized
   }
 
-  async function fetchGoUsage() {
-    const fetchedAtMs = readClock(now).getTime()
-    const fetchedAt = new Date(fetchedAtMs).toISOString()
+  function goUsageUnavailable(fetchedAt) {
+    return { usage: null, forecast: null, fetchedAt, error: GO_USAGE_UNAVAILABLE }
+  }
+
+  async function fetchGoUsageFromUpstream(fetchedAtMs, fetchedAt) {
     const upstream = resolveUpstreamSettings(runtime, configStore.get())
     if (
       typeof upstream.baseUrl !== 'string'
@@ -662,14 +677,14 @@ export function createAdminApi({
       || typeof upstream.apiKey !== 'string'
       || upstream.apiKey === ''
     ) {
-      return { usage: null, forecast: null, fetchedAt, error: GO_USAGE_UNAVAILABLE }
+      return goUsageUnavailable(fetchedAt)
     }
     let url
     try {
       const base = upstream.baseUrl.endsWith('/') ? upstream.baseUrl : `${upstream.baseUrl}/`
       url = new URL('v1/usage', base)
     } catch {
-      return { usage: null, forecast: null, fetchedAt, error: GO_USAGE_UNAVAILABLE }
+      return goUsageUnavailable(fetchedAt)
     }
     const controller = new AbortController()
     const timer = setTimeout(() => {
@@ -688,11 +703,11 @@ export function createAdminApi({
         signal: controller.signal,
       })
       if (!response || response.ok !== true) {
-        return { usage: null, forecast: null, fetchedAt, error: GO_USAGE_UNAVAILABLE }
+        return goUsageUnavailable(fetchedAt)
       }
       const payload = await response.json()
       const usage = normalizeGoUsage(payload)
-      if (usage === null) return { usage: null, forecast: null, fetchedAt, error: GO_USAGE_UNAVAILABLE }
+      if (usage === null) return goUsageUnavailable(fetchedAt)
       let forecast = null
       const monthly = usage.monthly
       if (monthly && typeof monthly.percent === 'number' && typeof monthly.resetsAt === 'string') {
@@ -705,6 +720,7 @@ export function createAdminApi({
               atMs: fetchedAtMs,
               percent: monthly.percent,
               resetsAt: monthly.resetsAt,
+              minIntervalMs: goUsagePollMs,
             })
           : [{ at: fetchedAt, percent: monthly.percent }]
         forecast = buildMonthlyForecast({
@@ -716,10 +732,83 @@ export function createAdminApi({
       }
       return { usage, forecast, fetchedAt, error: null }
     } catch {
-      return { usage: null, forecast: null, fetchedAt, error: GO_USAGE_UNAVAILABLE }
+      return goUsageUnavailable(fetchedAt)
     } finally {
       clearTimeout(timer)
     }
+  }
+
+  function clearGoUsageTimer() {
+    if (goUsageBackgroundTimer !== null) {
+      clearTimeout(goUsageBackgroundTimer)
+      goUsageBackgroundTimer = null
+    }
+  }
+
+  function scheduleNextGoUsageSample() {
+    if (goUsageClosed) return
+    clearGoUsageTimer()
+    const nowMs = readClock(now).getTime()
+    const baseMs =
+      goUsageCache !== null && Number.isFinite(goUsageCache.attemptMs)
+        ? goUsageCache.attemptMs
+        : nowMs
+    const delayMs = Math.max(1, baseMs + goUsagePollMs - nowMs)
+    goUsageBackgroundTimer = setTimeout(() => {
+      goUsageBackgroundTimer = null
+      runGoUsageSample().catch(() => {})
+    }, delayMs)
+    if (typeof goUsageBackgroundTimer.unref === 'function') goUsageBackgroundTimer.unref()
+  }
+
+  async function runGoUsageSample() {
+    if (goUsageClosed) return
+    try {
+      await fetchGoUsage()
+    } catch {
+      // fetchGoUsage caches unavailable results; keep the hourly sampler alive
+      // if anything unexpected still rejects.
+    }
+    if (!goUsageClosed) scheduleNextGoUsageSample()
+  }
+
+  function startGoUsageRefresh() {
+    if (goUsageInFlight !== null) return goUsageInFlight
+    const fetchedAtMs = readClock(now).getTime()
+    const fetchedAt = new Date(fetchedAtMs).toISOString()
+    const generation = goUsageGeneration
+    goUsageInFlight = (async () => {
+      let result
+      try {
+        result = await fetchGoUsageFromUpstream(fetchedAtMs, fetchedAt)
+      } catch {
+        result = goUsageUnavailable(fetchedAt)
+      }
+      goUsageCache =
+        generation === goUsageGeneration
+          ? { attemptMs: fetchedAtMs, result }
+          : null
+      scheduleNextGoUsageSample()
+      return result
+    })().finally(() => {
+      goUsageInFlight = null
+    })
+    return goUsageInFlight
+  }
+
+  /**
+   * Return the cached quota result; only the background sampler (or the first
+   * request after the cache is a full poll interval old) reaches upstream.
+   * Upstream `/v1/usage` therefore receives at most one request per interval,
+   * including error results, which are cached until the next interval.
+   */
+  async function fetchGoUsage() {
+    const nowMs = readClock(now).getTime()
+    if (goUsageCache !== null) {
+      const ageMs = nowMs - goUsageCache.attemptMs
+      if (ageMs < goUsagePollMs) return goUsageCache.result
+    }
+    return startGoUsageRefresh()
   }
 
   /**
@@ -944,6 +1033,10 @@ export function createAdminApi({
       if (wantsClear) draft.upstream.apiKey = ''
       else if (nextApiKey !== null) draft.upstream.apiKey = nextApiKey
     })
+    // The next quota poll should use the saved upstream settings immediately
+    // instead of serving a cached result or error from the previous endpoint.
+    goUsageGeneration += 1
+    goUsageCache = null
     sendJson(res, 200, { ok: true, state: buildState() })
   }
 
@@ -1132,5 +1225,12 @@ export function createAdminApi({
     }
   }
 
-  return { handle }
+  function close() {
+    goUsageClosed = true
+    clearGoUsageTimer()
+  }
+
+  scheduleNextGoUsageSample()
+
+  return { handle, close }
 }

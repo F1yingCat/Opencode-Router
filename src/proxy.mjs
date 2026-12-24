@@ -951,6 +951,7 @@ export function createGatewayServer({
   freePool,
   adminHtmlPath = null,
   goUsageFetchImpl = fetch,
+  goUsagePollIntervalMs = undefined,
   now = () => new Date(),
   freeFirstByteTimeoutMs = undefined,
 }) {
@@ -1065,6 +1066,7 @@ export function createGatewayServer({
           adminHtmlPath,
           getRuntimeInfo,
           fetchImpl: goUsageFetchImpl,
+          goUsagePollIntervalMs,
           now,
         })
       : null
@@ -2033,6 +2035,9 @@ export function createGatewayServer({
 
   // Live runtime info closure for diagnostics and tests.
   server.getRuntimeInfo = getRuntimeInfo
+  server.on('close', () => {
+    adminApi?.close?.()
+  })
 
   return server
 }
