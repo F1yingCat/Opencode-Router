@@ -74,6 +74,7 @@ body::before {
     radial-gradient(46vmax 46vmax at 84% 6%, rgba(96, 165, 250, 0.20), transparent 64%),
     radial-gradient(38vmax 38vmax at 76% 94%, rgba(167, 139, 250, 0.14), transparent 66%),
     radial-gradient(34vmax 34vmax at 8% 86%, rgba(248, 113, 113, 0.09), transparent 68%);
+  animation: aurora-drift 26s ease-in-out infinite alternate;
 }
 body::after {
   content: "";
@@ -178,14 +179,14 @@ code { font-family: var(--mono); overflow-wrap: anywhere; }
   gap: 6px;
   margin: 18px 0;
   padding: 6px;
-  background: linear-gradient(180deg, rgba(34, 44, 68, 0.88), rgba(20, 28, 46, 0.82));
+  background: linear-gradient(180deg, rgba(34, 44, 68, 0.86), rgba(20, 28, 46, 0.78));
   border: 1px solid var(--glass-border);
   border-radius: 12px;
   overflow-x: auto;
   scrollbar-width: thin;
   box-shadow:
     inset 0 1px 0 rgba(248, 250, 252, 0.06),
-    0 8px 22px rgba(2, 6, 23, 0.24);
+    0 10px 26px rgba(2, 6, 23, 0.28);
 }
 .tab {
   flex: 0 0 auto;
@@ -270,14 +271,15 @@ code { font-family: var(--mono); overflow-wrap: anywhere; }
   padding: 20px;
   background:
     radial-gradient(130% 130% at 0% 0%, var(--glass-sheen), transparent 46%),
-    linear-gradient(160deg, rgba(34, 44, 68, 0.90), rgba(20, 28, 46, 0.86));
+    linear-gradient(160deg, rgba(34, 44, 68, 0.84), rgba(20, 28, 46, 0.76));
   border: 1px solid var(--glass-border);
   border-radius: var(--radius);
   box-shadow:
     inset 0 1px 0 rgba(248, 250, 252, 0.07),
-    0 12px 28px rgba(2, 6, 23, 0.30);
+    0 14px 34px rgba(2, 6, 23, 0.32);
   transition:
     border-color var(--dur-base) var(--ease-out),
+    box-shadow var(--dur-base) var(--ease-out),
     transform var(--dur-base) var(--ease-out);
 }
 .card-head {
@@ -708,7 +710,10 @@ code { font-family: var(--mono); overflow-wrap: anywhere; }
   border-radius: 50%;
   pointer-events: none;
   background: conic-gradient(from 0deg, rgba(96, 165, 250, 0), rgba(96, 165, 250, 0.95), rgba(248, 113, 113, 0.95), rgba(248, 113, 113, 0), rgba(96, 165, 250, 0));
-  opacity: 0.45;
+  -webkit-mask-image: radial-gradient(circle, transparent 48%, #000 57%, #000 74%, transparent 84%);
+  mask-image: radial-gradient(circle, transparent 48%, #000 57%, #000 74%, transparent 84%);
+  opacity: 0.8;
+  animation: vs-orbit 9s linear infinite;
 }
 .pk-bar { position: relative; display: flex; gap: 4px; height: 16px; margin-top: 16px; padding: 3px; border: 1px solid var(--border-soft); border-radius: 999px; background: rgba(15, 23, 42, 0.55); overflow: hidden; }
 .pk-bar::after {
@@ -806,6 +811,13 @@ code { font-family: var(--mono); overflow-wrap: anywhere; }
     .quota-forecast-now-line { stroke: rgba(148, 163, 184, 0.3); stroke-width: 1; stroke-dasharray: 3 4; }
     .quota-forecast-history-area { fill: url(#quota-forecast-history-gradient); }
     .quota-forecast-projection-area { fill: url(#quota-forecast-projection-gradient); }
+    .quota-forecast-history-glow { fill: none; stroke: #34D399; stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; opacity: 0.16; pointer-events: none; }
+    .quota-forecast-projection-glow { fill: none; stroke: #FBBF24; stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; opacity: 0.18; pointer-events: none; }
+    .quota-forecast[data-tone="danger"] .quota-forecast-projection-glow { stroke: #F87171; }
+    .quota-forecast-glow-dot { pointer-events: none; }
+    .quota-forecast-glow-dot--history { fill: url(#quota-forecast-history-glow-gradient); }
+    .quota-forecast-glow-dot--projection { fill: url(#quota-forecast-projection-glow-gradient); }
+    .quota-forecast[data-tone="danger"] .quota-forecast-glow-dot--projection { fill: url(#quota-forecast-danger-glow-gradient); }
     .quota-forecast-history-line { fill: none; stroke: #34D399; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
     .quota-forecast-projection-line { fill: none; stroke: #FBBF24; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
     .quota-forecast[data-tone="danger"] .quota-forecast-projection-line { stroke: #F87171; }
@@ -1129,12 +1141,12 @@ input[type="search"]::-webkit-search-cancel-button { cursor: pointer; }
   padding: 14px 16px;
   background:
     radial-gradient(130% 130% at 0% 0%, var(--glass-sheen), transparent 46%),
-    linear-gradient(160deg, rgba(34, 44, 68, 0.96), rgba(20, 28, 46, 0.94));
+    linear-gradient(160deg, rgba(34, 44, 68, 0.94), rgba(20, 28, 46, 0.90));
   border: 1px solid var(--glass-border);
   border-radius: var(--radius);
   box-shadow:
     inset 0 1px 0 rgba(248, 250, 252, 0.07),
-    0 12px 30px rgba(2, 6, 23, 0.30);
+    0 12px 30px rgba(2, 6, 23, 0.32);
 }
 .form-bar-status { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1 1 220px; }
 .form-bar-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -1314,6 +1326,10 @@ input[type="search"]::-webkit-search-cancel-button { cursor: pointer; }
 }
 
 /* Motion & light: entrance, chart rise, hover feedback, live status. */
+@keyframes aurora-drift {
+  from { transform: translate3d(-1%, -1%, 0) scale(1.04); }
+  to { transform: translate3d(1%, 1%, 0) scale(1.08); }
+}
 @keyframes view-enter {
   from { opacity: 0; transform: translate3d(0, 8px, 0); }
   to { opacity: 1; transform: none; }
@@ -1327,6 +1343,7 @@ input[type="search"]::-webkit-search-cancel-button { cursor: pointer; }
   20% { opacity: 1; }
   100% { transform: translateX(340%); opacity: 0; }
 }
+@keyframes vs-orbit { to { transform: rotate(360deg); } }
 @keyframes live-dot {
   0%, 100% { opacity: 1; transform: scale(1); }
   50% { opacity: 0.45; transform: scale(0.78); }
@@ -1365,7 +1382,7 @@ input[type="search"]::-webkit-search-cancel-button { cursor: pointer; }
 /* Hover feedback only on devices that can actually hover, so touch taps never
    leave a lifted card or highlighted row stuck behind. */
 @media (hover: hover) and (pointer: fine) {
-  .tab:hover { transform: translateY(-1px); }
+  .tab:hover { transform: translateY(-1px); box-shadow: 0 8px 18px rgba(2, 6, 23, 0.30); }
   .btn:not(:disabled):hover { transform: translateY(-1px); }
   .btn:not(:disabled):active { transform: translateY(1px); }
   .icon-btn:not(:disabled):hover { transform: translateY(-1px); }
@@ -1373,11 +1390,19 @@ input[type="search"]::-webkit-search-cancel-button { cursor: pointer; }
   .kpi:hover {
     transform: translateY(-2px);
     border-color: rgba(148, 163, 184, 0.44);
+    box-shadow:
+      inset 0 1px 0 rgba(248, 250, 252, 0.09),
+      0 18px 40px rgba(2, 6, 23, 0.38),
+      0 0 26px var(--kpi-glow);
   }
   .kpi:hover::after { opacity: 1; transform: translate3d(-4%, 2%, 0) scale(1.06); }
   .overview-pk:hover {
     transform: translateY(-2px);
     border-color: rgba(148, 163, 184, 0.44);
+    box-shadow:
+      inset 0 1px 0 rgba(248, 250, 252, 0.09),
+      0 18px 40px rgba(2, 6, 23, 0.38),
+      0 0 28px rgba(96, 165, 250, 0.16);
   }
   .data-table tbody tr:not(.detail-row):hover td:not(.table-state) { background-color: rgba(96, 165, 250, 0.07); }
   .error-item:hover { border-color: rgba(148, 163, 184, 0.4); background: rgba(20, 30, 50, 0.5); }
@@ -1453,7 +1478,7 @@ input[type="search"]::-webkit-search-cancel-button { cursor: pointer; }
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-  #runtime-badge::before, .live-call-dot, .view:not([hidden]) > *,
+  body::before, .pk-vs::before, #runtime-badge::before, .live-call-dot, .view:not([hidden]) > *,
   .chart-bar--enter, .overview-pk.is-fresh .pk-bar::after {
     animation: none !important;
   }
@@ -1700,6 +1725,21 @@ input[type="search"]::-webkit-search-cancel-button { cursor: pointer; }
                       <stop offset="0%" stop-color="#FBBF24" stop-opacity="0.26"/>
                       <stop offset="100%" stop-color="#FBBF24" stop-opacity="0"/>
                     </linearGradient>
+                    <radialGradient id="quota-forecast-history-glow-gradient">
+                      <stop offset="0%" stop-color="#34D399" stop-opacity="0.44"/>
+                      <stop offset="55%" stop-color="#34D399" stop-opacity="0.16"/>
+                      <stop offset="100%" stop-color="#34D399" stop-opacity="0"/>
+                    </radialGradient>
+                    <radialGradient id="quota-forecast-projection-glow-gradient">
+                      <stop offset="0%" stop-color="#FBBF24" stop-opacity="0.44"/>
+                      <stop offset="55%" stop-color="#FBBF24" stop-opacity="0.16"/>
+                      <stop offset="100%" stop-color="#FBBF24" stop-opacity="0"/>
+                    </radialGradient>
+                    <radialGradient id="quota-forecast-danger-glow-gradient">
+                      <stop offset="0%" stop-color="#F87171" stop-opacity="0.46"/>
+                      <stop offset="55%" stop-color="#F87171" stop-opacity="0.18"/>
+                      <stop offset="100%" stop-color="#F87171" stop-opacity="0"/>
+                    </radialGradient>
                   </defs>
                   <g aria-hidden="true">
                     <line id="quota-forecast-grid-line-0" class="quota-forecast-grid-line" x1="40" x2="448" y1="184" y2="184"/>
@@ -1719,8 +1759,12 @@ input[type="search"]::-webkit-search-cancel-button { cursor: pointer; }
                     <line id="quota-forecast-now-line" class="quota-forecast-now-line" x1="0" x2="0" y1="14" y2="184"/>
                     <path id="quota-forecast-history-area" class="quota-forecast-history-area" d=""/>
                     <path id="quota-forecast-projection-area" class="quota-forecast-projection-area" d=""/>
+                    <polyline id="quota-forecast-history-glow" class="quota-forecast-history-glow" points=""/>
+                    <polyline id="quota-forecast-projection-glow" class="quota-forecast-projection-glow" points=""/>
                     <polyline id="quota-forecast-history-line" class="quota-forecast-history-line" points=""/>
                     <polyline id="quota-forecast-projection-line" class="quota-forecast-projection-line" points=""/>
+                    <circle id="quota-forecast-current-glow" class="quota-forecast-glow-dot quota-forecast-glow-dot--history" cx="0" cy="0" r="12"/>
+                    <circle id="quota-forecast-end-glow" class="quota-forecast-glow-dot quota-forecast-glow-dot--projection" cx="0" cy="0" r="12"/>
                     <circle id="quota-forecast-current-dot" class="quota-forecast-dot quota-forecast-dot--history" cx="0" cy="0" r="4"/>
                     <circle id="quota-forecast-end-dot" class="quota-forecast-dot quota-forecast-dot--projection" cx="0" cy="0" r="4"/>
                     <text id="quota-forecast-end-label" class="quota-forecast-end-label" x="448" y="0" text-anchor="end">—</text>
@@ -4859,8 +4903,14 @@ const DASHBOARD_PURE = (function () {
     setAttr('quota-forecast-now-line', 'y2', view.nowLine.y2)
     setAttr('quota-forecast-history-area', 'd', view.historyAreaPath)
     setAttr('quota-forecast-projection-area', 'd', view.projectionAreaPath)
+    setAttr('quota-forecast-history-glow', 'points', view.historyLinePoints)
+    setAttr('quota-forecast-projection-glow', 'points', view.projectionLinePoints)
     setAttr('quota-forecast-history-line', 'points', view.historyLinePoints)
     setAttr('quota-forecast-projection-line', 'points', view.projectionLinePoints)
+    setAttr('quota-forecast-current-glow', 'cx', view.currentDot.x)
+    setAttr('quota-forecast-current-glow', 'cy', view.currentDot.y)
+    setAttr('quota-forecast-end-glow', 'cx', view.endDot.x)
+    setAttr('quota-forecast-end-glow', 'cy', view.endDot.y)
     setAttr('quota-forecast-current-dot', 'cx', view.currentDot.x)
     setAttr('quota-forecast-current-dot', 'cy', view.currentDot.y)
     setAttr('quota-forecast-end-dot', 'cx', view.endDot.x)
