@@ -6,6 +6,7 @@ import { createAvailabilityStore } from './src/availability.mjs'
 import { createCallLog } from './src/calls.mjs'
 import { loadRuntimeConfig, resolveUpstreamSettings } from './src/config.mjs'
 import { createConfigStore } from './src/config-store.mjs'
+import { createFreeModelNoticeStore } from './src/free-model-notices.mjs'
 import { createCatalogService, refreshCatalogForConfig } from './src/models.mjs'
 import { createGatewayServer } from './src/proxy.mjs'
 import { createFreePool } from './src/routing.mjs'
@@ -50,6 +51,9 @@ const callLog = createCallLog({
 const availabilityStore = createAvailabilityStore({
   filePath: path.join(runtime.dataDir, 'model-availability.json'),
 })
+const freeModelNoticeStore = createFreeModelNoticeStore({
+  filePath: path.join(runtime.dataDir, 'free-model-notices.json'),
+})
 const freePool = createFreePool({ availabilityStore })
 // Mounts the admin API; the single-file dashboard HTML is served from this path.
 const adminHtmlPath = path.join(baseDir, 'public', 'admin.html')
@@ -60,6 +64,7 @@ const server = createGatewayServer({
   catalog,
   callLog,
   freePool,
+  freeModelNoticeStore,
   adminHtmlPath,
 })
 
@@ -91,7 +96,12 @@ let refreshTimer = null
 // Catalog refresh is non-blocking: requests are served while it runs, and
 // config-store failures are logged without taking the gateway down.
 function runCatalogRefresh() {
-  refreshCatalogForConfig({ runtime, configStore, catalog }).catch((error) => {
+  refreshCatalogForConfig({
+    runtime,
+    configStore,
+    catalog,
+    noticeStore: freeModelNoticeStore,
+  }).catch((error) => {
     const reason = error?.message ?? 'unknown error'
     console.error(`Catalog refresh failed: ${reason}`)
   })

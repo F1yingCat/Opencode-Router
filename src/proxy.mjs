@@ -932,6 +932,8 @@ function readFirstOutputChunk(upstreamRes, timeoutMs) {
  * @param {object} options.catalog Model catalog service (used by the admin API and free-model discovery).
  * @param {object} options.callLog Call log (`record`, `list`, `summary`, `count`).
  * @param {object} options.freePool Free-model cooldown/failover pool.
+ * @param {object | null} [options.freeModelNoticeStore] Persistent new-free-model
+ *   discovery state used by the admin API (optional; absent in minimal tests).
  * @param {string | null} [options.adminHtmlPath] Dashboard HTML path; when
  *   non-null the admin API is mounted inside the gateway.
  * @param {() => Date} [options.now] Clock used for call timestamps and Retry-After math.
@@ -949,6 +951,7 @@ export function createGatewayServer({
   catalog,
   callLog,
   freePool,
+  freeModelNoticeStore = null,
   adminHtmlPath = null,
   goUsageFetchImpl = fetch,
   goUsagePollIntervalMs = undefined,
@@ -1063,6 +1066,7 @@ export function createGatewayServer({
           catalog,
           callLog,
           freePool,
+          freeModelNoticeStore,
           adminHtmlPath,
           getRuntimeInfo,
           fetchImpl: goUsageFetchImpl,

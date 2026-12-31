@@ -232,6 +232,12 @@ code { font-family: var(--mono); overflow-wrap: anywhere; }
   font-family: var(--mono);
   font-size: 11px;
 }
+.tab-dot {
+  width: 7px; height: 7px; flex: none;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.18);
+}
 
 /* Banner */
 .banner {
@@ -1077,6 +1083,21 @@ input[type="search"]::-webkit-search-cancel-button { cursor: pointer; }
 .pager-actions { display: flex; align-items: center; gap: 8px; }
 
 /* Models */
+.free-model-notice {
+  display: flex; align-items: flex-start; gap: 10px; flex-wrap: wrap;
+  margin: 0 0 16px; padding: 11px 12px;
+  border: 1px solid rgba(34, 197, 94, 0.38);
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(34, 197, 94, 0.12), rgba(15, 23, 42, 0.36));
+  color: var(--text);
+  font-size: 13px; line-height: 1.5;
+}
+.free-model-notice-icon { flex: none; display: inline-flex; margin-top: 1px; color: var(--accent-hover); }
+.free-model-notice-icon .icon { width: 18px; height: 18px; }
+.free-model-notice-body { flex: 1 1 220px; min-width: 0; }
+.free-model-notice-text { margin: 0; overflow-wrap: anywhere; }
+.free-model-notice-hint { margin: 4px 0 0; color: var(--warn-text); font-size: 12px; line-height: 1.5; }
+.free-model-notice-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-left: auto; }
 .catalog-card { margin-bottom: 16px; padding: 16px 20px; }
 .catalog-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .catalog-main { display: flex; align-items: center; gap: 11px; min-width: 0; }
@@ -1156,6 +1177,7 @@ input[type="search"]::-webkit-search-cancel-button { cursor: pointer; }
 
 /* Free queue */
 .queue-list { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.queue-list:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; border-radius: 8px; }
 .queue-placeholder { padding: 16px 12px; border: 1px dashed var(--border); border-radius: 11px; color: var(--muted); font-size: 13px; text-align: center; }
 .queue-item {
   display: flex;
@@ -1171,7 +1193,18 @@ input[type="search"]::-webkit-search-cancel-button { cursor: pointer; }
 .queue-item.is-dragging { opacity: 0.5; border-style: dashed; }
 .queue-item.is-drop-target { border-color: var(--info); background: var(--info-soft); }
 .queue-item.is-unavailable { border-color: rgba(239, 68, 68, 0.38); }
+.queue-item.is-new { border-color: rgba(74, 222, 128, 0.42); background: rgba(34, 197, 94, 0.055); }
 .queue-item.is-disabled .queue-main, .queue-item.is-disabled .queue-rank { opacity: 0.68; }
+.new-tag {
+  display: inline-flex; align-items: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(34, 197, 94, 0.42);
+  background: var(--accent-soft);
+  color: #86EFAC;
+  font-size: 11px; font-weight: 700;
+  flex: none;
+}
 .drag-handle {
   display: inline-flex; align-items: center; justify-content: center;
   width: 22px; height: 38px;
@@ -1535,7 +1568,7 @@ html.is-scroll-fast .form-bar {
     <a class="tab" href="#overview" data-route="overview" aria-current="page">概览</a>
     <a class="tab" href="#usage" data-route="usage">Token 用量</a>
     <a class="tab" href="#calls" data-route="calls">调用记录</a>
-    <a class="tab" href="#models" data-route="models">模型路由</a>
+    <a class="tab" href="#models" data-route="models">模型路由<span id="models-tab-dot" class="tab-dot" hidden aria-hidden="true"></span></a>
     <a class="tab" href="#keys" data-route="settings">密钥与设置</a>
   </nav>
 
@@ -2006,6 +2039,20 @@ html.is-scroll-fast .form-bar {
         </div>
       </div>
 
+      <article id="free-model-notice" class="free-model-notice" role="status" aria-live="polite" hidden>
+        <span class="free-model-notice-icon" aria-hidden="true">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z"/><path d="M19 16v3"/><path d="M17.5 17.5h3"/></svg>
+        </span>
+        <div class="free-model-notice-body">
+          <p id="free-model-notice-text" class="free-model-notice-text"></p>
+          <p id="free-model-notice-hint" class="free-model-notice-hint" hidden></p>
+        </div>
+        <div class="free-model-notice-actions">
+          <button id="free-model-notice-view" type="button" class="btn btn-ghost btn-sm"><span class="btn-label">查看队列</span></button>
+          <button id="free-model-notice-dismiss" type="button" class="btn btn-ghost btn-sm"><span class="btn-label">知道了</span></button>
+        </div>
+      </article>
+
       <article class="card catalog-card" aria-labelledby="catalog-title">
         <div class="catalog-row">
           <div class="catalog-main">
@@ -2074,7 +2121,7 @@ html.is-scroll-fast .form-bar {
 <p class="card-sub">免费密钥按队列顺序尝试免费模型：402/403/404/429 会冷却并换下一个；5xx 与连接失败只跳过当前模型；403 若是地区限制或训练许可问题，会持久标记该模型不可用并在 auto 中跳过。候选返回 2xx 后等待首个有效输出（文本、推理或工具调用增量、终止事件才算；仅角色标记、空增量或心跳不算）。<strong>任何上游数据（包括 role 与 <code>: keep-alive</code> 心跳）都会重置静默计时</strong>，只有连续没有数据超过窗口才判定超时：auto 首次候选 230 秒、auto 换路候选 50 秒、直接指定模型 270 秒；SubQ 排队期间会继续等待，不会因累计排队时间换路或判 504。超时会中止当前尝试：auto 换下一个候选，直接指定模型则返回 504；超时同样进入冷却。auto 每次尝试前会剥离 assistant 消息中的模型绑定 reasoning 回放字段（如 reasoning_details），避免把 SubQ 的加密 reasoning 发给 Iceman 导致 400；直接指定模型时不剥离。全部冷却返回 429，全部不可用返回 503，全部首个输出超时返回 504。</p>
                 </div>
               </header>
-              <ol id="free-queue" class="queue-list" aria-label="免费模型尝试顺序"></ol>
+              <ol id="free-queue" class="queue-list" aria-label="免费模型尝试顺序" tabindex="-1"></ol>
               <p id="free-queue-empty" class="empty-inline" hidden>当前模型目录中没有免费对话模型。</p>
               <p id="free-models-error" class="field-error" role="alert" hidden></p>
               <div class="queue-foot">
@@ -2400,9 +2447,10 @@ const DASHBOARD_PURE = (function () {
     calls: '/admin/api/calls',
     upstream: '/admin/api/upstream',
     upstreamTest: '/admin/api/upstream/test',
-    models: '/admin/api/models',
-    modelsRefresh: '/admin/api/models/refresh',
-    keysRegenerate: '/admin/api/keys/regenerate',
+  models: '/admin/api/models',
+  modelsRefresh: '/admin/api/models/refresh',
+  modelsNewFreeAck: '/admin/api/models/new-free-models/ack',
+  keysRegenerate: '/admin/api/keys/regenerate',
     resetCooldowns: '/admin/api/free/reset-cooldowns',
   })
 
@@ -2649,6 +2697,32 @@ const DASHBOARD_PURE = (function () {
       ids.push(model.id)
     }
     return ids
+  }
+
+  function normalizeFreeIdList(value) {
+    const ids = []
+    const seen = new Set()
+    for (const raw of Array.isArray(value) ? value : []) {
+      if (typeof raw !== 'string' || raw === '' || seen.has(raw)) continue
+      seen.add(raw)
+      ids.push(raw)
+    }
+    return ids
+  }
+
+  function freeModelNoticeSummary(ids, catalog) {
+    const clean = normalizeFreeIdList(ids)
+    const names = new Map()
+    for (const model of Array.isArray(catalog) ? catalog : []) {
+      if (!isCatalogChatModel(model) || names.has(model.id)) continue
+      names.set(model.id, typeof model.name === 'string' && model.name !== '' ? model.name : model.id)
+    }
+    const labels = clean.map((id) => names.get(id) || id)
+    const shown = labels.slice(0, 3)
+    const listText = labels.length <= 3
+      ? shown.join('、')
+      : `${shown.join('、')} 等 ${labels.length} 个`
+    return { count: clean.length, ids: clean, labels, shown, listText }
   }
 
   /**
@@ -3613,6 +3687,8 @@ const DASHBOARD_PURE = (function () {
     isCatalogFreeChatModel,
     catalogChatIds,
     catalogFreeChatIds,
+    normalizeFreeIdList,
+    freeModelNoticeSummary,
     catalogComposition,
     modelPermissionFlags,
     catalogPermissionSummary,
@@ -3672,6 +3748,8 @@ const DASHBOARD_PURE = (function () {
     isCatalogFreeChatModel,
     catalogChatIds,
     catalogFreeChatIds,
+    normalizeFreeIdList,
+    freeModelNoticeSummary,
     catalogComposition,
     modelPermissionFlags,
     catalogPermissionSummary,
@@ -3840,6 +3918,13 @@ const DASHBOARD_PURE = (function () {
   let modelsSignature = ''
   let modelsSaving = false
   let modelsSearchQuery = ''
+
+  // New-free-model notices live only in the admin page (no toast / external
+  // notifications). The server persists the ever-seen baseline and the
+  // unread `newFreeModels` set; this page keeps the highlighted batch so
+  // "知道了" and the new-row tags stay coherent after the tab dot clears.
+  let freeModelPendingIds = []
+  let freeModelNoticeIds = []
 
   let upstreamDraft = createUpstreamDraft(null)
   let upstreamBusy = false
@@ -4097,8 +4182,10 @@ const DASHBOARD_PURE = (function () {
     renderOverview()
     renderTokenUsage()
     renderModelsMeta()
+    syncFreeModelNotice()
     syncModelsFromState()
     updateFreeQueueStatuses()
+    renderFreeModelNotice()
     renderKeys()
     syncUpstreamFromState()
     syncCooldownFromState()
@@ -5863,6 +5950,122 @@ const DASHBOARD_PURE = (function () {
   // Models view
   // -------------------------------------------------------------------------
 
+  function updateFreeModelTabIndicator() {
+    const tab = document.querySelector('#nav a[data-route="models"]')
+    const dot = byId('models-tab-dot')
+    const pendingCount = freeModelPendingIds.length
+    if (dot) dot.hidden = pendingCount === 0
+    if (tab) {
+      if (pendingCount > 0) tab.setAttribute('aria-label', `模型路由（有 ${pendingCount} 个新的免费模型）`)
+      else tab.removeAttribute('aria-label')
+    }
+  }
+
+  function renderFreeModelNotice() {
+    const notice = byId('free-model-notice')
+    if (!notice) return
+    const catalog = currentState && currentState.models && Array.isArray(currentState.models.catalog)
+      ? currentState.models.catalog
+      : []
+    const summary = freeModelNoticeSummary(freeModelNoticeIds, catalog)
+    if (summary.count === 0) {
+      notice.hidden = true
+      setText('free-model-notice-text', '')
+      setText('free-model-notice-hint', '')
+      return
+    }
+    notice.hidden = false
+    setText(
+      'free-model-notice-text',
+      `发现 ${summary.count} 个新的免费模型：${summary.listText}（已自动加入免费队列并启用）`,
+    )
+    const hint = byId('free-model-notice-hint')
+    if (hint) {
+      const draftIds = new Set(
+        (Array.isArray(modelsDraft.freeModels) ? modelsDraft.freeModels : []).map((entry) => entry.id),
+      )
+      const missing = summary.ids.some((id) => !draftIds.has(id))
+      const showHint = missing && currentState !== null && modelsDraft.dirty === true
+      hint.hidden = !showHint
+      hint.textContent = showHint ? '当前有未保存的模型更改，保存或放弃后会显示新模型。' : ''
+    }
+  }
+
+  function acknowledgeFreeModelPending() {
+    const hadPending = freeModelPendingIds.length > 0
+    freeModelPendingIds = []
+    updateFreeModelTabIndicator()
+    if (hadPending) {
+      // Clear the server-side unread set so the dot does not return on the
+      // next poll. Best-effort: on failure the next state poll restores it
+      // rather than interrupting the page with an error toast.
+      apiRequest(API.modelsNewFreeAck, { method: 'POST', body: {} }).catch(() => {})
+    }
+    return hadPending
+  }
+
+  function syncFreeModelNotice() {
+    if (!currentState) {
+      renderFreeModelNotice()
+      updateFreeModelTabIndicator()
+      return
+    }
+    const models = currentState.models && typeof currentState.models === 'object' ? currentState.models : {}
+    const catalog = Array.isArray(models.catalog) ? models.catalog : []
+    if (catalog.length === 0) {
+      // No catalog snapshot is available to validate pending ids; keep the
+      // server-provided unread set as-is.
+      const pending = normalizeFreeIdList(models.newFreeModels)
+      const nextNotice = []
+      for (const id of [...freeModelNoticeIds, ...pending]) {
+        if (!nextNotice.includes(id)) nextNotice.push(id)
+      }
+      freeModelPendingIds = pending
+      freeModelNoticeIds = nextNotice
+      if (route === 'models' && freeModelPendingIds.length > 0) acknowledgeFreeModelPending()
+      renderFreeModelNotice()
+      updateFreeModelTabIndicator()
+      return
+    }
+    const freeIds = catalogFreeChatIds(catalog)
+    const freeSet = new Set(freeIds)
+    const pending = normalizeFreeIdList(models.newFreeModels).filter((id) => freeSet.has(id))
+    const nextNotice = []
+    for (const id of [...freeModelNoticeIds, ...pending]) {
+      if (freeSet.has(id) && !nextNotice.includes(id)) nextNotice.push(id)
+    }
+    freeModelPendingIds = pending
+    freeModelNoticeIds = nextNotice
+    if (route === 'models' && freeModelPendingIds.length > 0) acknowledgeFreeModelPending()
+    renderFreeModelNotice()
+    updateFreeModelTabIndicator()
+  }
+
+  function dismissFreeModelNotice() {
+    acknowledgeFreeModelPending()
+    freeModelNoticeIds = []
+    renderFreeModelNotice()
+    updateFreeModelTabIndicator()
+    renderFreeQueue()
+    const heading = byId('models-title')
+    if (heading && typeof heading.focus === 'function') heading.focus({ preventScroll: true })
+  }
+
+  function revealNewFreeModels() {
+    acknowledgeFreeModelPending()
+    const queue = byId('free-queue')
+    if (!queue) return
+    const row = queue.querySelector('.queue-item.is-new')
+    const target = row || queue
+    if (target && typeof target.scrollIntoView === 'function') {
+      target.scrollIntoView({ block: 'center' })
+    }
+    const focusTarget = row ? row.querySelector('.queue-toggle') : queue
+    if (focusTarget && typeof focusTarget.focus === 'function') {
+      focusTarget.focus({ preventScroll: true })
+    }
+  }
+
   function catalogNameMap(catalog) {
     const names = new Map()
     for (const model of Array.isArray(catalog) ? catalog : []) {
@@ -6365,6 +6568,7 @@ const DASHBOARD_PURE = (function () {
     if (!template || !template.content || !template.content.firstElementChild) return
 
     const queueEntries = queueEntryMap()
+    const newIds = new Set(freeModelNoticeIds)
     const fragment = document.createDocumentFragment()
 
     normalizedFree.forEach((entry, index) => {
@@ -6380,7 +6584,16 @@ const DASHBOARD_PURE = (function () {
       if (rank) rank.textContent = String(index + 1)
       if (nameEl) nameEl.textContent = name
       if (idEl) idEl.textContent = entry.id
-      appendModelPermissionTags(row.querySelector('.queue-title-row'), modelsById.get(entry.id))
+      const titleRow = row.querySelector('.queue-title-row')
+      appendModelPermissionTags(titleRow, modelsById.get(entry.id))
+      if (newIds.has(entry.id)) {
+        row.classList.add('is-new')
+        if (titleRow) {
+          const newTag = makeEl('span', 'new-tag', '新')
+          newTag.title = '本次新发现的免费模型'
+          titleRow.append(newTag)
+        }
+      }
 
       applyQueueRowStatus(row, queueEntries.get(entry.id))
 
@@ -6493,6 +6706,7 @@ const DASHBOARD_PURE = (function () {
       setHidden('normal-model-no-match', true)
       setHidden('normal-empty-hint', true)
       renderFreeQueue()
+      renderFreeModelNotice()
       clearModelsErrors()
       updateModelsControls()
       return
@@ -6500,6 +6714,7 @@ const DASHBOARD_PURE = (function () {
     renderNormalDefaultOptions()
     renderNormalChecklist()
     renderFreeQueue()
+    renderFreeModelNotice()
     clearModelsErrors()
     updateModelsControls()
   }
@@ -6599,7 +6814,14 @@ const DASHBOARD_PURE = (function () {
         return
       }
       const nextState = result.payload.state && typeof result.payload.state === 'object' ? result.payload.state : null
-      if (nextState) applyState(nextState)
+      let discoveredNewFreeModels = false
+      if (nextState) {
+        const nextModels = nextState.models && typeof nextState.models === 'object' ? nextState.models : {}
+        const nextPending = normalizeFreeIdList(nextModels.newFreeModels)
+        const knownNotice = new Set(freeModelNoticeIds)
+        discoveredNewFreeModels = nextPending.some((id) => !knownNotice.has(id))
+        applyState(nextState)
+      }
       const catalogError = nextState && nextState.models ? nextState.models.catalogError : null
       if (catalogError) {
         const detail = typeof catalogError === 'string'
@@ -6608,6 +6830,9 @@ const DASHBOARD_PURE = (function () {
             ? catalogError.message
             : ''
         showToast(`模型目录刷新失败：${detail || '上游暂时不可用'}。已保留上次缓存的目录。`, 'error')
+      } else if (discoveredNewFreeModels) {
+        // New free models are announced in-page by the notice, tab dot, and
+        // new-row tags; do not also pop a toast for the discovery.
       } else if (dirtyBefore && modelsDraft.dirty === true) {
         showToast('模型目录已刷新；你有未保存的模型更改，保存时将按新目录校验。', 'info')
       } else {
@@ -7384,6 +7609,8 @@ const DASHBOARD_PURE = (function () {
       if (link.dataset.route === route) link.setAttribute('aria-current', 'page')
       else link.removeAttribute('aria-current')
     }
+    if (route === 'models') acknowledgeFreeModelPending()
+    updateFreeModelTabIndicator()
     if (!initial && routeRendered) {
       const activeView = byId(ROUTE_VIEWS[route])
       const heading = activeView ? activeView.querySelector('.view-title') : null
@@ -7522,6 +7749,10 @@ const DASHBOARD_PURE = (function () {
     if (normalSearch) normalSearch.addEventListener('input', onNormalSearchInput)
     const refreshCatalogButton = byId('refresh-catalog')
     if (refreshCatalogButton) refreshCatalogButton.addEventListener('click', refreshCatalog)
+    const noticeView = byId('free-model-notice-view')
+    if (noticeView) noticeView.addEventListener('click', revealNewFreeModels)
+    const noticeDismiss = byId('free-model-notice-dismiss')
+    if (noticeDismiss) noticeDismiss.addEventListener('click', dismissFreeModelNotice)
     const resetButton = byId('reset-cooldowns')
     if (resetButton) resetButton.addEventListener('click', resetCooldowns)
 

@@ -264,7 +264,7 @@ Gemini 的模型位于路径中：付费密钥下，路径模型已启用则使�
   - 管理 JSON 响应带 `Cache-Control: no-store`。
 - **请求体上限**：管理端请求体上限 64 KiB；超过返回 `413 request_too_large` 并关闭连接。管理端支持 `GET`/`PUT`/`POST` 指定路由，未知路径 `404 not_found`，方法不匹配 `405 method_not_allowed`（带 `Allow` 响应头）。
 - **密钥处理**：上游 API Key 在管理端状态中仅以掩码 `upstream.apiKeyMasked` 返回（`GET /admin/api/state` 及写操作返回的 `state`），并附带 `apiKeySource`（`env` / `config` / `none`）；任何管理响应都不会返回完整上游 Key。「测试连接」只返回可达性、状态码、延迟、模型数和固定清洗后的消息。虚拟密钥在 `state.keys` 中完整返回，因为控制台需要展示/复制；控制台默认掩码、点击「显示」才展示，完整值不会写入浏览器存储或 URL。控制台 HTML/API 不记录请求体；代理不记录逐请求访问日志，启动日志只输出位置与“上游 Key 已配置/未配置”。
-- **本地明文存储**：`data/config.json` 以明文保存虚拟密钥和（若通过控制台保存的）上游 API Key；`data/models.json`、`data/model-availability.json`、`data/calls.jsonl`、`data/token-usage.json`、`data/go-usage-history.json`、`data/session-id` 同样未加密。文件在支持的系统上以 `0600` 模式创建（Windows 不保证同等权限语义）。`go-usage-history.json` 只含月度额度采样时间戳与百分比，不含密钥或请求内容。不要将数据目录暴露给不受信任的用户/进程，也不要提交 `data/`；可使用 `OPENCODE_API_KEY` 环境变量避免把上游 Key 写入 `config.json`，但虚拟密钥始终在 `config.json` 中。`.gitignore` 已忽略 `data/` 与 `node_modules/`。
+- **本地明文存储**：`data/config.json` 以明文保存虚拟密钥和（若通过控制台保存的）上游 API Key；`data/models.json`、`data/free-model-notices.json`、`data/model-availability.json`、`data/calls.jsonl`、`data/token-usage.json`、`data/go-usage-history.json`、`data/session-id` 同样未加密。文件在支持的系统上以 `0600` 模式创建（Windows 不保证同等权限语义）。`go-usage-history.json` 只含月度额度采样时间戳与百分比，`free-model-notices.json` 只含已见与待确认的免费模型 ID，均不含密钥或请求内容。不要将数据目录暴露给不受信任的用户/进程，也不要提交 `data/`；可使用 `OPENCODE_API_KEY` 环境变量避免把上游 Key 写入 `config.json`，但虚拟密钥始终在 `config.json` 中。`.gitignore` 已忽略 `data/` 与 `node_modules/`。
 
 ### 管理路由
 
@@ -277,7 +277,8 @@ Gemini 的模型位于路径中：付费密钥下，路径模型已启用则使�
 | `PUT /admin/api/upstream` | 保存上游配置。请求体：`{ baseUrl?, apiKey?, clearApiKey? }`。`baseUrl` 必须是绝对 `http(s)` URL，且不得包含用户信息（`user:pass@`）、查询串（`?…`）或片段（`#…`）（缺少结尾 `/` 时会补一个）；`apiKey` 为非空可见 ASCII 时更新；`apiKey` 省略/`null`/空白表示保持原 Key 不变；`clearApiKey: true` 清除已保存 Key；同时提供非空 `apiKey` 与 `clearApiKey: true` → `400 invalid_request_body`。被环境变量覆盖的字段不允许修改：`400 env_override_active`。校验失败：`400 invalid_base_url`、`400 invalid_api_key`。成功返回 `{ ok: true, state }` |
 | `POST /admin/api/upstream/test` | 用当前生效的上游 Base URL/Key 只读探测 `/v1/models`（15 秒超时），返回 `{ ok: true, state, test: { reachable, status, latencyMs, modelCount, message } }`。不保存表单、不写缓存、不改变 `catalogError`。探测失败仍为 HTTP 200，`test.reachable` 为 `false` |
 | `PUT /admin/api/models` | 保存模型配置。请求体必须同时包含四个字段：`normalDefault`（`null` 或模型 ID）、`normalEnabled`（字符串数组，可为空）、`freeModels`（`[{ id, enabled }]` 数组）、`cooldownSeconds`（1–86400 的整数）。校验：`normalEnabled` 中每个 ID 必须是当前目录的 chat 模型且不重复；`normalDefault` 必须是 `null` 或属于 `normalEnabled`；`freeModels` 中每个 ID 必须是当前目录的免费 chat 模型、不重复，且必须恰好包含当前目录中的每个免费 chat 模型一次（顺序即尝试顺序）；`cooldownSeconds` 必须是范围内的整数。任何一项缺失/非法都返回 `400`，不应用部分修改。成功返回 `{ ok: true, state }` |
-| `POST /admin/api/models/refresh` | 立即拉取目录并按目录整理模型配置；成功或上游拉取失败都返回 `200 { ok: true, state }`（失败见 `state.models.catalogError`）；配置存储写入失败时返回 `500 refresh_failed` |
+| `POST /admin/api/models/refresh` | 立即拉取目录并按目录整理模型配置；成功或上游拉取失败都返回 `200 { ok: true, state }`（失败见 `state.models.catalogError`）；成功刷新还会更新 `free-model-notices.json` 并在 `state.models.newFreeModels` 返回新发现的免费对话模型（首次刷新只建立基线，不提示已有模型）；配置存储写入失败时返回 `500 refresh_failed` |
+| `POST /admin/api/models/new-free-models/ack` | 确认并清空 `state.models.newFreeModels` 的待确认列表（请求体可为 `{}`，需 CSRF 头）；返回 `200 { ok: true, state }`（`newFreeModels` 为 `[]`）；内部写入失败返回 `500 notice_ack_failed`。提示只用于控制台模型路由页，不发送任何外部通知 |
 | `POST /admin/api/keys/regenerate` | 重新生成指定虚拟密钥。请求体 `{ mode: "normal" }` 或 `{ mode: "free" }`；`mode` 非法 → `400 invalid_mode`；成功返回 `{ ok: true, state }`，新密钥在 `state.keys` 中，旧密钥立即失效，另一把不变；持久化失败 → `500 key_regeneration_failed` |
 | `POST /admin/api/free/reset-cooldowns` | 立即清除内存中的免费模型冷却、降级、最近错误/最近成功状态，并清空持久化的地区/训练许可不可用标记（控制台「清除冷却与不可用」；不修改已保存配置，不刷新上游额度）；返回 `{ ok: true, state }` |
 
@@ -314,6 +315,7 @@ Gemini 的模型位于路径中：付费密钥下，路径模型已启用则使�
     "catalog": [ { "id": "...", "name": "...", "type": "chat", "free": false, "featured": true, "training": false, "zdr": true, "limitedRegions": false, "monthlyUsage": { "go": 100, "go-plus": 200, "go-teams": 105 }, "contextLimit": 1000000, "outputLimit": 384000, "inputCost": 0.15, "outputCost": 0.6 } ],
     "catalogFetchedAt": "2026-12-17T12:00:00.000Z",
     "catalogError": null,
+    "newFreeModels": [],
     "normalDefault": "deepseek-v4.1-flash",
     "normalEnabled": ["deepseek-v4.1-flash"],
     "freeModels": [ { "id": "subq-savant-1.4-free", "enabled": true } ]
@@ -334,7 +336,7 @@ Gemini 的模型位于路径中：付费密钥下，路径模型已启用则使�
 }
 ```
 
-`recentCalls` 为最新的 10 条调用记录。`tokenUsage` 为跨重启累计的免费/付费 Token 账本（见上文「统计口径」）；每个桶与模型行还含 `cacheReadTokens`、`cacheWriteTokens`、`cacheInputTokens`、`cacheCalls`，命中率按 `cacheReadTokens / cacheInputTokens` 计算，仅统计上游返回缓存信息的调用（`cacheCalls` 为这些调用的数量；旧记录/无缓存字段的调用不进入分母）。`stats.last24h` 同样含这四个缓存字段（`hourly` 桶不含）；概览页不展示缓存数据。`runtime.activeRequests` 统计正在处理的网关请求（不含管理端请求）。`runtime.activeCalls` 只列当前活跃的生成类请求（新到旧，不含管理端与付费透传），用于实时 tok/s：`phase` 为 `waiting`（尚未收到上游响应/首 token）或 `streaming`（已开始转发响应）；`outputTokens` 在流式 usage 已出现时取 observed 值，否则为估算值；`estimated` 为 `true` 表示当前 `outputTokens` 包含增量估算；`tokensPerSecond` 从首个输出增量起算（最短按 0.5 秒计，避免首块尖峰），无输出时为 `null`；请求记录完成后该条目立即移除。取值说明：`upstream.baseUrlSource` 为 `env` / `config` / `default`；`upstream.apiKeySource` 为 `env` / `config` / `none`；`freeQueue[].status` 为 `ready` / `cooldown` / `degraded` / `unavailable`；`unavailableReason` 为 `region` / `training` / `null`，`unavailableAt` 为 ISO 时间或 `null`（`unavailable` 条目在重启后由 `model-availability.json` 恢复，`lastError` 为 `Upstream returned HTTP 403`）；`models.catalog[]` 额外含 `training`、`zdr`、`limitedRegions`、`monthlyUsage`（旧缓存缺失时为 `false`/`null`）；`models.catalogError` 为 `null` 或 `{ message, at }`；`models.catalogFetchedAt` 为 ISO 时间或 `null`。
+`recentCalls` 为最新的 10 条调用记录。`tokenUsage` 为跨重启累计的免费/付费 Token 账本（见上文「统计口径」）；每个桶与模型行还含 `cacheReadTokens`、`cacheWriteTokens`、`cacheInputTokens`、`cacheCalls`，命中率按 `cacheReadTokens / cacheInputTokens` 计算，仅统计上游返回缓存信息的调用（`cacheCalls` 为这些调用的数量；旧记录/无缓存字段的调用不进入分母）。`stats.last24h` 同样含这四个缓存字段（`hourly` 桶不含）；概览页不展示缓存数据。`runtime.activeRequests` 统计正在处理的网关请求（不含管理端请求）。`runtime.activeCalls` 只列当前活跃的生成类请求（新到旧，不含管理端与付费透传），用于实时 tok/s：`phase` 为 `waiting`（尚未收到上游响应/首 token）或 `streaming`（已开始转发响应）；`outputTokens` 在流式 usage 已出现时取 observed 值，否则为估算值；`estimated` 为 `true` 表示当前 `outputTokens` 包含增量估算；`tokensPerSecond` 从首个输出增量起算（最短按 0.5 秒计，避免首块尖峰），无输出时为 `null`；请求记录完成后该条目立即移除。取值说明：`upstream.baseUrlSource` 为 `env` / `config` / `default`；`upstream.apiKeySource` 为 `env` / `config` / `none`；`freeQueue[].status` 为 `ready` / `cooldown` / `degraded` / `unavailable`；`unavailableReason` 为 `region` / `training` / `null`，`unavailableAt` 为 ISO 时间或 `null`（`unavailable` 条目在重启后由 `model-availability.json` 恢复，`lastError` 为 `Upstream returned HTTP 403`）；`models.catalog[]` 额外含 `training`、`zdr`、`limitedRegions`、`monthlyUsage`（旧缓存缺失时为 `false`/`null`）；`models.catalogError` 为 `null` 或 `{ message, at }`；`models.catalogFetchedAt` 为 ISO 时间或 `null`；`models.newFreeModels` 为新发现、尚未在模型路由页确认的免费对话模型 ID 数组（首次扫描只建立基线，旧模型不会出现；确认后清空）。
 
 ### 管理端错误码
 

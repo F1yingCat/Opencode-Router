@@ -11,7 +11,7 @@
   proxy.mjs 本地网关（默认 127.0.0.1:8787）
 ├─ /admin 及 /admin/*  → 控制台 HTML + 管理 API（默认仅回环访问；OPENCODE_ADMIN_ALLOW_LAN=1 可开放私有局域网；不记录调用）
    ├─ 其他路径 → 本地鉴权 → 付费/免费模型策略（后端保留旧版直连兼容）→ OpenCode Go 上游
-   └─ data/    → config.json、models.json、model-availability.json、calls.jsonl、token-usage.json、session-id
+   └─ data/    → config.json、models.json、free-model-notices.json、model-availability.json、calls.jsonl、token-usage.json、session-id
 ```
 
 核心能力：
@@ -70,6 +70,7 @@ cmd /c "npm.cmd start"
 | `src/routing.mjs` | 端点识别、模型提取/改写、付费模型策略、免费池与冷却/不可用状态、403 地区/训练许可识别、失败分类、`Retry-After` 解析 |
 | `src/usage.mjs` | JSON/SSE usage、缓存命中/写入、费用与 billing source 旁路提取；输入 Token 按缓存信息归一化为总输入 |
 | `src/calls.mjs` | 调用记录（默认全量）、JSONL 追加 / 可选重写、筛选、24h 与累计缓存统计 |
+| `src/free-model-notices.mjs` | 新免费模型发现的已见基线与待确认列表持久化（`free-model-notices.json`） |
 | `src/admin.mjs` | 管理 API 与单文件控制台托管、状态组装、输入校验 |
 | `src/go-usage.mjs` | Go 月度额度周期计算、每小时采样持久化（`go-usage-history.json`）与按当前速度的到期预测 |
 | `src/proxy.mjs` | HTTP 服务器：管理端分发、鉴权、路由、上游尝试与故障转移、流式转发、错误响应、调用记录 |

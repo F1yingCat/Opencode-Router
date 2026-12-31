@@ -11,7 +11,7 @@
 | `OPENCODE_ADMIN_ALLOW_LAN` | 未设置（关闭） | 设为 `1`、`true`、`yes` 或 `on`（不区分大小写）后，允许私有/局域网地址访问管理端 `/admin`（仍需 `Host` 为私有 IP 字面量；回环地址始终可用）。默认关闭。管理端无登录密码，开启后同一网络内可访问该端口的设备可以读取完整虚拟密钥并修改配置，仅限可信局域网并配合防火墙限制来源 |
 | `OPENCODE_UPSTREAM` | 未设置；默认 `https://opencode.ai/inference/go` | 上游根地址。优先级：`OPENCODE_UPSTREAM` > 已保存的 `upstream.baseUrl` > 默认值。必须是绝对的 `http://` 或 `https://` URL，且只含协议、主机（可带端口）与路径，不得包含用户信息（`user:pass@`）、查询串（`?…`）或片段（`#…`）；缺少结尾 `/` 时会补一个；非法值导致启动失败。保存的值若非法则忽略并回退到默认上游 |
 | `OPENCODE_API_KEY` | 未设置 | 上游 API Key。优先级：`OPENCODE_API_KEY` > 已保存的 `upstream.apiKey` > 无。必须只含可见 ASCII 字符（空白表示未设置）；非法值导致启动失败。保存的值若非法则忽略（视为未配置） |
-| `OPENCODE_DATA_DIR` | 未设置；默认 `<工具目录>/data` | 数据目录，存放 `config.json`、`models.json`、`model-availability.json`、`calls.jsonl`、`token-usage.json`、`go-usage-history.json`、`session-id`。相对路径按 `proxy.mjs` 所在目录解析；空值忽略 |
+| `OPENCODE_DATA_DIR` | 未设置；默认 `<工具目录>/data` | 数据目录，存放 `config.json`、`models.json`、`free-model-notices.json`、`model-availability.json`、`calls.jsonl`、`token-usage.json`、`go-usage-history.json`、`session-id`。相对路径按 `proxy.mjs` 所在目录解析；空值忽略 |
 | `OPENCODE_SESSION_ID` | 未设置 | 固定的默认会话 ID。必须为 1–200 个可见 ASCII 字符；非法值被忽略并回退到持久化会话文件 |
 | `OPENCODE_SESSION_FILE` | 未设置；默认 `<数据目录>/session-id` | 持久化默认会话 ID 的文件路径。相对路径按 `proxy.mjs` 所在目录解析；空值忽略。设置有效的 `OPENCODE_SESSION_ID` 时不依赖该文件 |
 
@@ -138,6 +138,7 @@ node proxy.mjs
 - 刷新时机：进程启动后立即异步刷新一次；之后每 5 分钟自动刷新（运行时配置 `catalogRefreshMs`，当前固定为 5 分钟，没有对应环境变量）；控制台「刷新目录」或 `POST /admin/api/models/refresh` 可手动触发。刷新不阻塞代理请求。
 - 目录顺序保持：如果一次刷新返回的模型 ID 集合与上一次完全相同（只有上游顺序或元数据变化），沿用上一次的模型列表顺序并应用本次新元数据；只有模型 ID 集合发生变化（新增或删除模型）才采用上游返回的新顺序。因此重启或定时刷新不会无故重排模型列表。控制台保存的付费模型启用顺序与免费队列顺序仍分别按 `normalEnabled`、`freeModels` 持久化保持。
 - 缓存文件：`<数据目录>/models.json`，内容为 `{ fetchedAt, models }`；`models` 是规范化后的子集，字段为 `id`、`name`、`type`、`free`、`featured`、`training`、`zdr`、`limitedRegions`、`monthlyUsage`、`contextLimit`、`outputLimit`、`inputCost`、`outputCost`。`free` 仅当 `type === "chat"` 且输入、输出文本价格都为 0 时为 `true`。`training`/`zdr`/`limitedRegions` 分别来自上游 `go.training`/`go.zdr`/`go.limited_regions`，仅严格等于 `true` 时为 `true`；`monthlyUsage` 来自 `go.monthly_usage`，保留有限非负的套餐数值（无有效项则为 `null`）。旧版本缓存缺少这些字段时按 `false`/`null` 读取，不报错。缓存原子写入。
+- 新免费模型提示：每次成功刷新都会把当前免费对话模型 ID 交给 `<数据目录>/free-model-notices.json`。首次成功刷新只建立已见基线，不提示已有模型；之后新出现的免费对话模型进入待确认列表，通过 `state.models.newFreeModels` 提供给控制台，并在模型路由页以页内提示条、标签小圆点和免费队列「新」标记展示（不发 toast、不发送站外通知、不使用浏览器本地存储）。已出现过或被禁用的模型不会重复提示；从目录移除后重新出现也因仍在已见基线内而不提示。确认后调用 `POST /admin/api/models/new-free-models/ack` 清空待确认列表；后台刷新和控制台关闭期间同样记录。该文件缺失或损坏时按未初始化处理（下一次成功刷新重新建立基线），写入失败不影响目录刷新与模型配置。
 - 拉取/HTTP/解析失败：不抛出致命错误，保留上一次的模型列表和 `fetchedAt`，并在状态中设置 `models.catalogError`（`{ message, at }`，如 `Upstream returned HTTP 401`、`Upstream request failed`、`Upstream request timed out`、`Upstream returned invalid JSON`）；旧缓存文件保留。控制台显示错误提示，但继续展示旧目录。缓存写入失败时，内存保留本次成功拉取的新目录，并设置“无法写入缓存”的错误提示。
 - `models.json` 缺失时为空的目录状态（不报错）；文件损坏/格式错误时在状态中报告 `Invalid model catalog cache`，不会覆写该文件。
 - 只要内存中有可用目录（包括拉取失败后保留的缓存目录），刷新完成后都会对已保存的模型配置做一致性整理：
@@ -159,6 +160,7 @@ node proxy.mjs
 | --- | --- |
 | `<数据目录>/config.json` | 持久化配置：`version`、`upstream`、`keys`、`models`、`freePolicy`。首次启动自动创建并生成虚拟密钥；通过同目录临时文件 + 重命名原子写入；支持平台上以 `0600` 模式创建。读取失败/非法 JSON/非对象时启动失败且不覆盖文件；缺失字段会用默认值补齐并写回；缺失虚拟密钥字段时会补生成新密钥 |
 | `<数据目录>/models.json` | 规范化模型目录缓存 `{ fetchedAt, models }`；首次成功刷新后创建；原子写入；读取/解析失败不致命，会在状态中报告 `catalogError` 且不覆写；拉取失败保留旧缓存 |
+| `<数据目录>/free-model-notices.json` | 新免费模型发现状态 `{ version: 1, initialized, seen: [模型ID], pending: [模型ID] }`；首次成功刷新后创建；原子写入；只保存模型 ID，不保存请求/响应内容或密钥；损坏/写入失败按未初始化/尽力而为处理 |
 | `<数据目录>/model-availability.json` | 学习到的免费模型地区/训练许可不可用标记：`{ version: 1, unavailable: { "<模型ID>": { reason: "region" \| "training", status: 403, detectedAt } } }`；首次标记时创建，原子写入；只保存原因/状态/时间，不保存错误体或密钥。缺失/损坏按空状态启动（下次写入会覆盖坏文件），写入失败不影响请求与内存状态；手动清除或直接调用成功时同步移除条目 |
 | `<数据目录>/calls.jsonl` | 每行一条调用记录 JSON；首次记录调用时创建；追加写入；默认不截断（嵌入方可选 `maxRecords` / `maxBytes` 重写）；启动读取全部合法行，坏行跳过 |
 | `<数据目录>/token-usage.json` | 跨重启累计 Token 用量账本：`{ version, free, paid, byModel }`，桶与模型行含 `calls`、`inputTokens`、`outputTokens`、`totalTokens` 以及缓存字段 `cacheReadTokens`、`cacheWriteTokens`、`cacheInputTokens`、`cacheCalls`（旧版账本缺少缓存字段时按 0 载入，不进入命中率分母）；首次记录调用时创建（或从没有账本的旧数据启动时由当前调用记录初始化）；每次记录后原子写入；写入失败不影响请求与内存累计；账本损坏/缺失时按当前调用记录重建 |

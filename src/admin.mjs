@@ -567,6 +567,7 @@ export function createAdminApi({
   catalog,
   callLog,
   freePool,
+  freeModelNoticeStore = null,
   adminHtmlPath,
   getRuntimeInfo = () => ({ startedAt: null, activeRequests: 0, uptimeSeconds: 0, activeCalls: [] }),
   fetchImpl = fetch,
@@ -836,6 +837,13 @@ export function createAdminApi({
 
     const modelsConfig = isPlainObject(config?.models) ? config.models : {}
     const freeModels = Array.isArray(modelsConfig.freeModels) ? modelsConfig.freeModels : []
+    let newFreeModels = []
+    try {
+      const noticeSnapshot = freeModelNoticeStore?.snapshot?.()
+      if (Array.isArray(noticeSnapshot?.pending)) newFreeModels = [...noticeSnapshot.pending]
+    } catch {
+      newFreeModels = []
+    }
     const freeQueue = freePool.snapshot(freeModels).map((entry, index) => ({
       id: entry.id,
       name: namesById.get(entry.id) ?? entry.id,
@@ -884,6 +892,7 @@ export function createAdminApi({
         catalog: catalogModels,
         catalogFetchedAt: catalogSnapshot.fetchedAt ?? null,
         catalogError: catalogSnapshot.error ?? null,
+        newFreeModels,
         normalDefault:
           typeof modelsConfig.normalDefault === 'string' && modelsConfig.normalDefault !== ''
             ? modelsConfig.normalDefault
@@ -1097,11 +1106,32 @@ export function createAdminApi({
       return
     }
     try {
-      await refreshCatalogForConfig({ runtime, configStore, catalog })
+      await refreshCatalogForConfig({
+        runtime,
+        configStore,
+        catalog,
+        noticeStore: freeModelNoticeStore,
+      })
     } catch {
       // Catalog fetch failures are reported on the snapshot (catalogError) and
       // return 200; only a config-store rejection reaches this branch.
       sendError(res, 500, 'refresh_failed', MESSAGES.refreshFailed)
+      return
+    }
+    sendJson(res, 200, { ok: true, state: buildState() })
+  }
+
+  async function handleAckNewFreeModels({ req, res }) {
+    if (!(await drainRequestBody(req))) {
+      rejectRequest(req, res, 413, 'request_too_large', MESSAGES.requestTooLarge)
+      return
+    }
+    try {
+      if (freeModelNoticeStore && typeof freeModelNoticeStore.acknowledge === 'function') {
+        freeModelNoticeStore.acknowledge()
+      }
+    } catch {
+      sendError(res, 500, 'notice_ack_failed', '无法更新新免费模型提示，请稍后重试。')
       return
     }
     sendJson(res, 200, { ok: true, state: buildState() })
@@ -1148,6 +1178,10 @@ export function createAdminApi({
     [
       '/admin/api/models/refresh',
       { methods: ['POST'], mutating: true, handler: handleRefreshModels },
+    ],
+    [
+      '/admin/api/models/new-free-models/ack',
+      { methods: ['POST'], mutating: true, handler: handleAckNewFreeModels },
     ],
     [
       '/admin/api/keys/regenerate',

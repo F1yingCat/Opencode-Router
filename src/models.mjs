@@ -597,8 +597,12 @@ export function createCatalogService({
  * default) and reconcile the saved model configuration against the resulting
  * catalog whenever models exist. Never seeds an empty normal config; a
  * refresh failure is reported on the returned snapshot without throwing.
+ *
+ * When a notice store is supplied, each successful catalog is also observed
+ * for newly discovered free chat models (the first one seeds a silent
+ * baseline). Notice-store failures never fail the refresh.
  */
-export async function refreshCatalogForConfig({ runtime, configStore, catalog } = {}) {
+export async function refreshCatalogForConfig({ runtime, configStore, catalog, noticeStore } = {}) {
   const { baseUrl, apiKey } = resolveUpstreamSettings(runtime, configStore.get())
   const snapshot = await catalog.refresh({ baseUrl, apiKey })
   if (!Array.isArray(snapshot?.models) || snapshot.models.length === 0) {
@@ -620,6 +624,22 @@ export async function refreshCatalogForConfig({ runtime, configStore, catalog } 
       draft.models.normalEnabled = reconciled.normalEnabled
       draft.models.freeModels = reconciled.freeModels
     })
+  }
+  if (noticeStore && typeof noticeStore.observe === 'function') {
+    const freeIds = []
+    const seenIds = new Set()
+    for (const model of snapshot.models) {
+      if (!isFreeChatModel(model)) continue
+      const id = trimmedId(model.id)
+      if (id === '' || seenIds.has(id)) continue
+      seenIds.add(id)
+      freeIds.push(id)
+    }
+    try {
+      noticeStore.observe(freeIds)
+    } catch {
+      // Discovery notices are best-effort; catalog/config refresh already succeeded.
+    }
   }
   return snapshot
 }
