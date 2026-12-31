@@ -451,18 +451,6 @@ code { font-family: var(--mono); overflow-wrap: anywhere; }
 .kpi-meter-fill { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--accent); transition: width 240ms ease; }
 .kpi[data-tone="warn"] .kpi-meter-fill { background: var(--warn); }
 .kpi[data-tone="danger"] .kpi-meter-fill { background: var(--danger); }
-/* Cache hit strip inside the Token input/output KPI: cache is a share of
-   input, so it belongs beside that figure rather than in a fifth KPI card. */
-.kpi-cache { margin-top: 10px; padding-top: 9px; border-top: 1px dashed rgba(148, 163, 184, 0.22); }
-.kpi-cache-row { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; }
-.kpi-cache-label { color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: 0.02em; }
-.kpi-cache-value { font-family: var(--mono); font-size: 13px; font-weight: 600; color: var(--text-soft); font-variant-numeric: tabular-nums; }
-.kpi-cache-rate { margin-left: auto; font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--accent-hover); font-variant-numeric: tabular-nums; }
-.kpi-cache-rate.is-empty { color: var(--muted); font-weight: 600; }
-.kpi-cache-note { margin: 5px 0 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
-.kpi-meter--cache { height: 4px; margin-top: 6px; background: rgba(34, 197, 94, 0.12); }
-.kpi-meter--cache .kpi-meter-fill { background: var(--accent); }
-
 /* Live concurrency: speed KPI chip + hover/focus popover with per-stream rows */
 .kpi-label { flex-wrap: wrap; row-gap: 4px; }
 .kpi-value.is-pair { text-wrap: balance; }
@@ -1577,15 +1565,6 @@ html.is-scroll-fast .form-bar {
           <p class="kpi-label"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></svg>Token 输入 / 输出</p>
           <p class="kpi-value is-pair" id="kpi-tokens">—</p>
           <p class="kpi-sub" id="kpi-tokens-sub">正在载入…</p>
-          <div class="kpi-cache" id="kpi-cache" role="group" aria-label="缓存命中统计">
-            <div class="kpi-cache-row">
-              <span class="kpi-cache-label">缓存命中</span>
-              <span class="kpi-cache-value" id="kpi-cache-value">—</span>
-              <span class="kpi-cache-rate is-empty" id="kpi-cache-rate">—</span>
-            </div>
-            <div class="kpi-meter kpi-meter--cache" aria-hidden="true"><span class="kpi-meter-fill" id="kpi-cache-meter-fill"></span></div>
-            <p class="kpi-cache-note" id="kpi-cache-note" hidden></p>
-          </div>
         </article>
         <article class="card kpi" id="kpi-speed-card" data-tone="info">
           <p class="kpi-label"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 17a8.5 8.5 0 1 1 15 0"/><path d="m12 13 4-4"/><path d="M12 17h.01"/></svg>实时输出速度<button type="button" class="live-count" id="kpi-speed-concurrency" aria-expanded="false" aria-controls="kpi-speed-popover" hidden></button></p>
@@ -1604,7 +1583,7 @@ html.is-scroll-fast .form-bar {
         </article>
       </div>
 
-      <p class="kpi-scope">统计窗口：近 24 个整点小时（中国时间 UTC+8，含当前未满小时）；下方 24h 趋势与「模型分布 Top 5」使用同一窗口。缓存命中率仅统计上游返回缓存信息的调用，输入 Token 含缓存命中与缓存写入。</p>
+      <p class="kpi-scope">统计窗口：近 24 个整点小时（中国时间 UTC+8，含当前未满小时）；下方 24h 趋势与「模型分布 Top 5」使用同一窗口。</p>
 
       <article class="card overview-pk" aria-labelledby="overview-pk-title">
         <header class="card-head">
@@ -4248,7 +4227,6 @@ const DASHBOARD_PURE = (function () {
       setText('kpi-success-sub', unavailable ? '状态不可用' : '正在载入…')
       setText('kpi-tokens', '—')
       setText('kpi-tokens-sub', unavailable ? '状态不可用' : '正在载入…')
-      resetOverviewCache(unavailable ? '状态不可用' : '正在载入…')
       renderLiveSpeed(null)
       setKpiTone('kpi-success-card', 'ok')
       setMeterWidth(0)
@@ -4310,15 +4288,6 @@ const DASHBOARD_PURE = (function () {
         : totalTokens > 0
           ? `上游报告总量 ${formatCount(totalTokens)}`
           : '输入 / 输出分开统计',
-    )
-    renderOverviewCache(
-      cacheUsageView({
-        cacheReadTokens: last24h.cacheReadTokens,
-        cacheWriteTokens: last24h.cacheWriteTokens,
-        cacheInputTokens: last24h.cacheInputTokens,
-        cacheCalls: last24h.cacheCalls,
-        calls: callsCount,
-      }),
     )
     renderLiveSpeed(currentState)
 
@@ -4548,67 +4517,6 @@ const DASHBOARD_PURE = (function () {
   function setMeterWidth(percent) {
     const fill = byId('kpi-success-meter-fill')
     if (fill) fill.style.width = `${Math.max(0, Math.min(100, percent))}%`
-  }
-
-  function resetOverviewCache(text) {
-    const group = byId('kpi-cache')
-    const rateEl = byId('kpi-cache-rate')
-    const fill = byId('kpi-cache-meter-fill')
-    const noteEl = byId('kpi-cache-note')
-    setText('kpi-cache-value', '—')
-    setText('kpi-cache-rate', '—')
-    if (rateEl) rateEl.classList.add('is-empty')
-    if (fill) fill.style.width = '0%'
-    if (group) {
-      group.removeAttribute('title')
-      group.setAttribute('aria-label', `缓存命中统计：${text}`)
-    }
-    if (noteEl) {
-      noteEl.hidden = text === ''
-      noteEl.textContent = text
-    }
-  }
-
-  function renderOverviewCache(cache) {
-    const group = byId('kpi-cache')
-    const rateEl = byId('kpi-cache-rate')
-    const fill = byId('kpi-cache-meter-fill')
-    const noteEl = byId('kpi-cache-note')
-    if (!cache.reported) {
-      resetOverviewCache('统计窗口内暂无带缓存信息的调用')
-      setText('kpi-cache-rate', '未上报')
-      if (group) group.setAttribute('aria-label', '缓存命中暂无数据：统计窗口内暂无带缓存信息的调用')
-      return
-    }
-    setText('kpi-cache-value', formatTokenCompact(cache.hitTokens))
-    setText('kpi-cache-rate', cache.hitRateText)
-    const muted = cache.hitRate === null || cache.hitRate <= 0
-    if (rateEl) rateEl.classList.toggle('is-empty', muted)
-    if (fill) {
-      fill.style.width = `${cache.hitRate === null ? 0 : Math.max(0, Math.min(100, cache.hitRate))}%`
-    }
-    const detailParts = [
-      `命中 ${formatCount(cache.hitTokens)}`,
-      `输入 ${formatCount(cache.inputTokens)}`,
-    ]
-    if (cache.writeTokens > 0) detailParts.push(`写入 ${formatCount(cache.writeTokens)}`)
-    detailParts.push(`命中率 ${cache.hitRateText}`)
-    if (cache.partial) {
-      detailParts.push(`覆盖 ${formatCount(cache.coveredCalls)} / ${formatCount(cache.totalCalls)} 次调用`)
-    }
-    if (group) {
-      group.title = `缓存命中统计：${detailParts.join(' · ')}`
-      group.setAttribute(
-        'aria-label',
-        `缓存命中 ${formatCount(cache.hitTokens)} Token，命中率 ${cache.hitRateText}${cache.partial ? `，仅统计已返回缓存信息的 ${formatCount(cache.coveredCalls)} / ${formatCount(cache.totalCalls)} 次调用` : ''}`,
-      )
-    }
-    if (noteEl) {
-      noteEl.hidden = !cache.partial
-      noteEl.textContent = cache.partial
-        ? `仅统计已返回缓存信息的 ${formatCount(cache.coveredCalls)} / ${formatCount(cache.totalCalls)} 次调用`
-        : ''
-    }
   }
 
   function renderChart(stats) {
