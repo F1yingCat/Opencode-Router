@@ -1142,6 +1142,8 @@ export function createGatewayServer({
             inputTokens: result.usage.inputTokens,
             outputTokens: result.usage.outputTokens,
             totalTokens: result.usage.totalTokens,
+            cacheReadTokens: result.usage.cacheReadTokens,
+            cacheWriteTokens: result.usage.cacheWriteTokens,
             costUsd: result.usage.costUsd,
             billingSource: result.usage.billingSource,
           }

@@ -196,6 +196,8 @@ function buildRecord(raw, tsIso) {
     inputTokens: normalizeToken(raw.inputTokens),
     outputTokens: normalizeToken(raw.outputTokens),
     totalTokens: normalizeToken(raw.totalTokens),
+    cacheReadTokens: normalizeToken(raw.cacheReadTokens),
+    cacheWriteTokens: normalizeToken(raw.cacheWriteTokens),
     costUsd: normalizeNonNegativeNumber(raw.costUsd),
     billingSource: normalizeBillingSource(raw.billingSource),
     error: normalizeError(raw.error),
@@ -308,7 +310,16 @@ function countOrZero(value) {
 }
 
 function emptyUsageBucket() {
-  return { calls: 0, inputTokens: 0, outputTokens: 0, totalTokens: 0 }
+  return {
+    calls: 0,
+    inputTokens: 0,
+    outputTokens: 0,
+    totalTokens: 0,
+    cacheReadTokens: 0,
+    cacheWriteTokens: 0,
+    cacheInputTokens: 0,
+    cacheCalls: 0,
+  }
 }
 
 function createUsageLedger() {
@@ -330,22 +341,49 @@ function addRecordToUsageLedger(ledger, record) {
   const inputTokens = numericOrZero(record?.inputTokens)
   const outputTokens = numericOrZero(record?.outputTokens)
   const totalTokens = numericOrZero(record?.totalTokens)
+  const cacheReadTokens = numericOrZero(record?.cacheReadTokens)
+  const cacheWriteTokens = numericOrZero(record?.cacheWriteTokens)
+  const hasCacheInfo =
+    typeof record?.cacheReadTokens === 'number' || typeof record?.cacheWriteTokens === 'number'
   bucket.calls += 1
   bucket.inputTokens += inputTokens
   bucket.outputTokens += outputTokens
   bucket.totalTokens += totalTokens
+  bucket.cacheReadTokens += cacheReadTokens
+  bucket.cacheWriteTokens += cacheWriteTokens
+  if (hasCacheInfo) {
+    bucket.cacheCalls += 1
+    bucket.cacheInputTokens += inputTokens
+  }
 
   const model =
     typeof record?.actualModel === 'string' && record.actualModel !== '' ? record.actualModel : null
   let entry = ledger.models.find((item) => item.mode === category && item.model === model)
   if (entry === undefined) {
-    entry = { model, mode: category, calls: 0, inputTokens: 0, outputTokens: 0, totalTokens: 0 }
+    entry = {
+      model,
+      mode: category,
+      calls: 0,
+      inputTokens: 0,
+      outputTokens: 0,
+      totalTokens: 0,
+      cacheReadTokens: 0,
+      cacheWriteTokens: 0,
+      cacheInputTokens: 0,
+      cacheCalls: 0,
+    }
     ledger.models.push(entry)
   }
   entry.calls += 1
   entry.inputTokens += inputTokens
   entry.outputTokens += outputTokens
   entry.totalTokens += totalTokens
+  entry.cacheReadTokens += cacheReadTokens
+  entry.cacheWriteTokens += cacheWriteTokens
+  if (hasCacheInfo) {
+    entry.cacheCalls += 1
+    entry.cacheInputTokens += inputTokens
+  }
 }
 
 function cloneUsageBucket(bucket) {
@@ -354,6 +392,10 @@ function cloneUsageBucket(bucket) {
     inputTokens: bucket.inputTokens,
     outputTokens: bucket.outputTokens,
     totalTokens: bucket.totalTokens,
+    cacheReadTokens: bucket.cacheReadTokens,
+    cacheWriteTokens: bucket.cacheWriteTokens,
+    cacheInputTokens: bucket.cacheInputTokens,
+    cacheCalls: bucket.cacheCalls,
   }
 }
 
@@ -365,6 +407,10 @@ function cloneUsageModel(entry) {
     inputTokens: entry.inputTokens,
     outputTokens: entry.outputTokens,
     totalTokens: entry.totalTokens,
+    cacheReadTokens: entry.cacheReadTokens,
+    cacheWriteTokens: entry.cacheWriteTokens,
+    cacheInputTokens: entry.cacheInputTokens,
+    cacheCalls: entry.cacheCalls,
   }
 }
 
@@ -389,6 +435,10 @@ function normalizeUsageLedger(value) {
     target.inputTokens = numericOrZero(raw.inputTokens)
     target.outputTokens = numericOrZero(raw.outputTokens)
     target.totalTokens = numericOrZero(raw.totalTokens)
+    target.cacheReadTokens = numericOrZero(raw.cacheReadTokens)
+    target.cacheWriteTokens = numericOrZero(raw.cacheWriteTokens)
+    target.cacheInputTokens = numericOrZero(raw.cacheInputTokens)
+    target.cacheCalls = countOrZero(raw.cacheCalls)
   }
   readBucket(value.free, ledger.free)
   readBucket(value.paid, ledger.paid)
@@ -403,6 +453,10 @@ function normalizeUsageLedger(value) {
       inputTokens: numericOrZero(raw.inputTokens),
       outputTokens: numericOrZero(raw.outputTokens),
       totalTokens: numericOrZero(raw.totalTokens),
+      cacheReadTokens: numericOrZero(raw.cacheReadTokens),
+      cacheWriteTokens: numericOrZero(raw.cacheWriteTokens),
+      cacheInputTokens: numericOrZero(raw.cacheInputTokens),
+      cacheCalls: countOrZero(raw.cacheCalls),
     })
   }
   return ledger
@@ -450,7 +504,14 @@ function serializeUsageLedger(ledger) {
  * - `last24h`: totals over the same 24 China-time (UTC+8) aligned hourly buckets
  *   as `hourly` (the current hour is partial), so it equals the sum of
  *   `hourly`; calls/successes/errors, `successRate` (`null` for zero calls),
- *   and token/cost sums (missing = 0).
+ *   and token/cost sums (missing = 0). Cache fields only count calls whose
+ *   upstream response reported cache metadata (`cacheReadTokens` or
+ *   `cacheWriteTokens` is a number, including 0): `cacheReadTokens` is the
+ *   cached input, `cacheWriteTokens` is input written to cache,
+ *   `cacheInputTokens` is the total input (including cache) of those calls,
+ *   and `cacheCalls` is their count. `cacheReadTokens / cacheInputTokens` is
+ *   the cache hit rate; records without cache metadata are excluded from both
+ *   sides so legacy history cannot pull the rate down.
  * - `hourly`: 24 hour buckets aligned to China-time (UTC+8) whole hours, oldest
  *   first, ending with the hour of `now`; each `{ start: ISO, calls,
  *   successes, errors, inputTokens, outputTokens, totalTokens, freeTokens,
@@ -470,6 +531,13 @@ function serializeUsageLedger(ledger) {
  *
  * Records timestamped after `now` are excluded from the time-based aggregates
  * but still retained and eligible for `recentErrors`.
+ *
+ * `usageTotals()` returns cumulative free/paid buckets and per-model entries
+ * with the same fields as the usage ledger: `calls`, `inputTokens`,
+ * `outputTokens`, `totalTokens`, `cacheReadTokens`, `cacheWriteTokens`,
+ * `cacheInputTokens`, and `cacheCalls`. Ledger files written before cache
+ * tracking load with zero cache fields (legacy calls do not enter the cache
+ * rate denominator).
  */
 export function createCallLog({
   filePath,
@@ -630,6 +698,10 @@ export function createCallLog({
       outputTokens: 0,
       totalTokens: 0,
       costUsd: 0,
+      cacheReadTokens: 0,
+      cacheWriteTokens: 0,
+      cacheInputTokens: 0,
+      cacheCalls: 0,
     }
     const modelStats = new Map()
     const recentErrors = []
@@ -642,6 +714,10 @@ export function createCallLog({
       const inputTokens = numericOrZero(item.inputTokens)
       const outputTokens = numericOrZero(item.outputTokens)
       const totalTokens = numericOrZero(item.totalTokens)
+      const cacheReadTokens = numericOrZero(item.cacheReadTokens)
+      const cacheWriteTokens = numericOrZero(item.cacheWriteTokens)
+      const hasCacheInfo =
+        typeof item.cacheReadTokens === 'number' || typeof item.cacheWriteTokens === 'number'
 
       if (!succeeded && recentErrors.length < RECENT_ERROR_LIMIT) {
         recentErrors.push(cloneRecord(item))
@@ -671,6 +747,12 @@ export function createCallLog({
         last24h.outputTokens += outputTokens
         last24h.totalTokens += totalTokens
         last24h.costUsd += costUsd
+        last24h.cacheReadTokens += cacheReadTokens
+        last24h.cacheWriteTokens += cacheWriteTokens
+        if (hasCacheInfo) {
+          last24h.cacheCalls += 1
+          last24h.cacheInputTokens += inputTokens
+        }
 
         if (typeof item.actualModel === 'string' && item.actualModel !== '') {
           let entry = modelStats.get(item.actualModel)

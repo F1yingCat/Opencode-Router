@@ -79,12 +79,25 @@ function maxNullable(current, next) {
  * - Anthropic: `message.usage` or `usage` with `input_tokens` / `output_tokens`
  * - Gemini: `usageMetadata.promptTokenCount` / `candidatesTokenCount` /
  *   `totalTokenCount`
+ * - OpenCode Go: `opencode.tokens` (`input`, `cache_read`, `cache_write_5m`,
+ *   `cache_write_1h`) and native cache fields (OpenAI `*_tokens_details.cached_tokens`,
+ *   Anthropic `cache_read_input_tokens` / `cache_creation_input_tokens`,
+ *   Gemini `cachedContentTokenCount`, DeepSeek `prompt_cache_hit_tokens`).
  *
  * `cost` is read from `usage.cost`, a root-level `cost`, or a `cost` sibling of
  * a usage container. `opencode.billing_source` is read wherever an `opencode`
  * object is encountered. Across multiple usage objects (and across SSE events)
  * tokens keep the maximum seen value while cost and billing source keep the
  * latest non-null value.
+ *
+ * Cache semantics: `cacheReadTokens` is the cached part of the input, and
+ * `cacheWriteTokens` is input written to the prompt cache. `inputTokens` is
+ * normalized to total input including cache reads/writes when the source
+ * reports them: OpenCode's `opencode.tokens.input` excludes cache, Anthropic's
+ * `input_tokens` excludes cache, and OpenAI/Gemini native input counts already
+ * include cached tokens. When cache information increases the input total,
+ * an upstream `totalTokens` is raised to at least `input + output` so the
+ * reported total stays consistent; a missing total is never derived.
  *
  * Returns `null` when no recognized usage field is present; otherwise an
  * object with every field present and `null` for the missing ones.
@@ -96,6 +109,12 @@ export function extractUsage(value) {
     totalTokens: null,
     costUsd: null,
     billingSource: null,
+    cacheReadTokens: null,
+    openCodeInputTokens: null,
+    openCodeCacheWrite5m: null,
+    openCodeCacheWrite1h: null,
+    nativeCacheCreation: null,
+    hasAnthropicCache: false,
   }
 
   const seen = new WeakSet()
@@ -143,11 +162,104 @@ export function extractUsage(value) {
       if (cost !== null) accumulator.costUsd = cost
     }
 
+    // Native provider cache fields.
+    let nativeCacheRead = null
+    let nativeCacheWrite = null
+    if (hasOwn(object, 'cache_read_input_tokens')) {
+      const value = normalizeToken(object.cache_read_input_tokens)
+      if (value !== null) {
+        nativeCacheRead = value
+        accumulator.hasAnthropicCache = true
+      }
+    }
+    if (hasOwn(object, 'cache_creation_input_tokens')) {
+      const value = normalizeToken(object.cache_creation_input_tokens)
+      if (value !== null) {
+        nativeCacheWrite = value
+        accumulator.hasAnthropicCache = true
+      }
+    }
+    if (isPlainObject(object.cache_creation)) {
+      const creation = object.cache_creation
+      let creationSum = null
+      for (const key of ['ephemeral_5m_input_tokens', 'ephemeral_1h_input_tokens']) {
+        if (!hasOwn(creation, key)) continue
+        const value = normalizeToken(creation[key])
+        if (value !== null) creationSum = (creationSum ?? 0) + value
+      }
+      if (creationSum !== null) {
+        nativeCacheWrite = nativeCacheWrite === null ? creationSum : Math.max(nativeCacheWrite, creationSum)
+        accumulator.hasAnthropicCache = true
+      }
+    }
+    if (nativeCacheRead !== null) {
+      accumulator.cacheReadTokens = maxNullable(accumulator.cacheReadTokens, nativeCacheRead)
+    }
+    if (nativeCacheWrite !== null) {
+      accumulator.nativeCacheCreation = maxNullable(
+        accumulator.nativeCacheCreation,
+        nativeCacheWrite,
+      )
+    }
+
+    for (const detailKey of ['prompt_tokens_details', 'input_tokens_details']) {
+      if (!isPlainObject(object[detailKey])) continue
+      const cached = normalizeToken(object[detailKey].cached_tokens)
+      if (cached !== null) {
+        accumulator.cacheReadTokens = maxNullable(accumulator.cacheReadTokens, cached)
+      }
+    }
+    if (hasOwn(object, 'cachedContentTokenCount')) {
+      const cached = normalizeToken(object.cachedContentTokenCount)
+      if (cached !== null) {
+        accumulator.cacheReadTokens = maxNullable(accumulator.cacheReadTokens, cached)
+      }
+    }
+    if (hasOwn(object, 'prompt_cache_hit_tokens')) {
+      const cached = normalizeToken(object.prompt_cache_hit_tokens)
+      if (cached !== null) {
+        accumulator.cacheReadTokens = maxNullable(accumulator.cacheReadTokens, cached)
+      }
+    }
+
     if (hasOwn(object, 'opencode') && isPlainObject(object.opencode)) {
       const opencode = object.opencode
       if (hasOwn(opencode, 'billing_source')) {
         const billingSource = normalizeBillingSource(opencode.billing_source)
         if (billingSource !== null) accumulator.billingSource = billingSource
+      }
+      if (isPlainObject(opencode.tokens)) {
+        const tokens = opencode.tokens
+        if (hasOwn(tokens, 'input')) {
+          const value = normalizeToken(tokens.input)
+          if (value !== null) {
+            accumulator.openCodeInputTokens = maxNullable(accumulator.openCodeInputTokens, value)
+          }
+        }
+        if (hasOwn(tokens, 'cache_read')) {
+          const value = normalizeToken(tokens.cache_read)
+          if (value !== null) {
+            accumulator.cacheReadTokens = maxNullable(accumulator.cacheReadTokens, value)
+          }
+        }
+        if (hasOwn(tokens, 'cache_write_5m')) {
+          const value = normalizeToken(tokens.cache_write_5m)
+          if (value !== null) {
+            accumulator.openCodeCacheWrite5m = maxNullable(
+              accumulator.openCodeCacheWrite5m,
+              value,
+            )
+          }
+        }
+        if (hasOwn(tokens, 'cache_write_1h')) {
+          const value = normalizeToken(tokens.cache_write_1h)
+          if (value !== null) {
+            accumulator.openCodeCacheWrite1h = maxNullable(
+              accumulator.openCodeCacheWrite1h,
+              value,
+            )
+          }
+        }
       }
     }
 
@@ -166,13 +278,60 @@ export function extractUsage(value) {
     }
   }
 
+  const openCodeWritePresent =
+    accumulator.openCodeCacheWrite5m !== null || accumulator.openCodeCacheWrite1h !== null
+  const openCodeWrite = openCodeWritePresent
+    ? (accumulator.openCodeCacheWrite5m ?? 0) + (accumulator.openCodeCacheWrite1h ?? 0)
+    : null
+  let cacheReadTokens = accumulator.cacheReadTokens
+  const cacheWriteTokens = maxNullable(openCodeWrite, accumulator.nativeCacheCreation)
+  if (cacheReadTokens === null && cacheWriteTokens !== null) cacheReadTokens = 0
+  const hasCacheInfo = cacheReadTokens !== null || cacheWriteTokens !== null
+
+  let inputTokens = accumulator.inputTokens
+  let totalTokens = accumulator.totalTokens
+  if (hasCacheInfo) {
+    const cacheRead = cacheReadTokens ?? 0
+    const cacheWrite = cacheWriteTokens ?? 0
+    let totalInput
+    if (accumulator.openCodeInputTokens !== null) {
+      totalInput = accumulator.openCodeInputTokens + cacheRead + cacheWrite
+    } else if (accumulator.hasAnthropicCache) {
+      totalInput = (accumulator.inputTokens ?? 0) + cacheRead + cacheWrite
+    } else if (accumulator.inputTokens !== null) {
+      // OpenAI/Gemini-style inputs already include cached tokens; only add
+      // cache when the reported input is clearly smaller than the cache part.
+      totalInput =
+        accumulator.inputTokens >= cacheRead + cacheWrite
+          ? accumulator.inputTokens
+          : accumulator.inputTokens + cacheRead + cacheWrite
+    } else {
+      totalInput = cacheRead + cacheWrite
+    }
+    inputTokens = totalInput
+    if (totalTokens !== null) {
+      totalTokens = Math.max(totalTokens, totalInput + (accumulator.outputTokens ?? 0))
+    }
+  }
+
   const hasAny =
-    accumulator.inputTokens !== null ||
+    inputTokens !== null ||
     accumulator.outputTokens !== null ||
-    accumulator.totalTokens !== null ||
+    totalTokens !== null ||
     accumulator.costUsd !== null ||
-    accumulator.billingSource !== null
-  return hasAny ? accumulator : null
+    accumulator.billingSource !== null ||
+    cacheReadTokens !== null ||
+    cacheWriteTokens !== null
+  if (!hasAny) return null
+  return {
+    inputTokens,
+    outputTokens: accumulator.outputTokens,
+    totalTokens,
+    cacheReadTokens,
+    cacheWriteTokens,
+    costUsd: accumulator.costUsd,
+    billingSource: accumulator.billingSource,
+  }
 }
 
 function mediaTypeOf(contentType) {
@@ -208,6 +367,12 @@ function mergeUsageInto(accumulator, usage) {
   if (usage.totalTokens !== null) {
     accumulator.totalTokens = maxNullable(accumulator.totalTokens, usage.totalTokens)
   }
+  if (usage.cacheReadTokens !== null) {
+    accumulator.cacheReadTokens = maxNullable(accumulator.cacheReadTokens, usage.cacheReadTokens)
+  }
+  if (usage.cacheWriteTokens !== null) {
+    accumulator.cacheWriteTokens = maxNullable(accumulator.cacheWriteTokens, usage.cacheWriteTokens)
+  }
   if (usage.costUsd !== null) accumulator.costUsd = usage.costUsd
   if (usage.billingSource !== null) accumulator.billingSource = usage.billingSource
 }
@@ -217,6 +382,8 @@ function usageFromAccumulator(accumulator) {
     accumulator.inputTokens !== null ||
     accumulator.outputTokens !== null ||
     accumulator.totalTokens !== null ||
+    accumulator.cacheReadTokens !== null ||
+    accumulator.cacheWriteTokens !== null ||
     accumulator.costUsd !== null ||
     accumulator.billingSource !== null
   if (!hasAny) return null
@@ -224,6 +391,8 @@ function usageFromAccumulator(accumulator) {
     inputTokens: accumulator.inputTokens,
     outputTokens: accumulator.outputTokens,
     totalTokens: accumulator.totalTokens,
+    cacheReadTokens: accumulator.cacheReadTokens,
+    cacheWriteTokens: accumulator.cacheWriteTokens,
     costUsd: accumulator.costUsd,
     billingSource: accumulator.billingSource,
   }
@@ -434,6 +603,8 @@ export function createUsageTap({
     totalTokens: null,
     costUsd: null,
     billingSource: null,
+    cacheReadTokens: null,
+    cacheWriteTokens: null,
   }
 
   let ended = false
@@ -626,6 +797,8 @@ export function createUsageTap({
       inputTokens: endResult.inputTokens,
       outputTokens: endResult.outputTokens,
       totalTokens: endResult.totalTokens,
+      cacheReadTokens: endResult.cacheReadTokens,
+      cacheWriteTokens: endResult.cacheWriteTokens,
       costUsd: endResult.costUsd,
       billingSource: endResult.billingSource,
     }

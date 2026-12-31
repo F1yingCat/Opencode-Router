@@ -12,9 +12,9 @@
 
 | 页面 | 内容 |
 | --- | --- |
-| 概览 | 顶部无标题区，直接展示**近 24 个整点小时（中国时间 UTC+8，含当前未满小时）** KPI（调用数、成功率、Token 输入/输出、**实时输出速度**；悬停或点按计数标签可展开活跃调用浮层，空闲/单路/并发均可，逐路显示模型、免费/付费、实时速度或等待状态、输出 Token、已进行时间）、全宽的**红蓝 PK 栏**（累计免费 vs 付费 Token 双方面板、占比、领先差值与红蓝分段条）、同一 24 个整点小时窗口的 **24h Token 趋势**（柱体按免费/付费堆叠；悬停提示与可展开明细表保留调用、成功、失败和输入/输出 Token）、最近 5 条失败调用；右侧栏依次为 **Go 套餐额度**（5h 滚动 / 本周 / 本月三只环形进度饼图，显示剩余百分比与重置日期，≤40% 转琥珀、≤15% 转红；下方是月度额度预测图（后台每小时采样，页面读取缓存）：绿色历史用量线/面积、琥珀色到期预测线/面积、100% 月度上限虚线、当前/到期圆点、日均用量、预计达到百分比与「用量/预测/月度上限」图例，预计超过 100% 时预测线和标注转红）、模型分布 Top 5（同一窗口，含平均 tok/s）、**模型目录**（免费对话 / 付费对话 / 决策模型 / 嵌入模型的堆叠构成条与 2×2 图例，含数量、占比与当前启用数；有目录权限标记时另起「目录标记：」列出需训练许可/部分地区受限数量，不与启用数混排）、运行状态（运行时长、活跃请求、上游地址、掩码后的上游 Key、冷却策略、虚拟密钥摘要） |
-| Token 用量 | 累计统计免费与付费调用的 Token（合计 / 输入 / 输出 / 调用次数），下方表格按「模型 + 计费类型」列出调用次数与输入/输出/合计 Token，按合计 Token 降序；免费指免费密钥调用（`mode=free`），付费指付费密钥调用（`mode=normal`；后端保留的旧版直连 `legacy` 也计入付费）；实际模型为空的调用归入「未指定模型」 |
-| 调用记录 | 按模式（付费 / 免费；`mode=normal` 在界面显示为“付费”）和结果（成功/失败）筛选，按模型或路径搜索，每页 20/50/100 条，分页与刷新；展开行可查看尝试链、错误详情与平均输出速度；旧版直连 `legacy` 记录不再有单独筛选项，界面按付费展示；只展示元数据，不含请求/响应体 |
+| 概览 | 顶部无标题区，直接展示**近 24 个整点小时（中国时间 UTC+8，含当前未满小时）** KPI（调用数、成功率、Token 输入/输出（含缓存命中 Token、命中率与比例条）、**实时输出速度**；悬停或点按计数标签可展开活跃调用浮层，空闲/单路/并发均可，逐路显示模型、免费/付费、实时速度或等待状态、输出 Token、已进行时间）、全宽的**红蓝 PK 栏**（累计免费 vs 付费 Token 双方面板、占比、领先差值与红蓝分段条）、同一 24 个整点小时窗口的 **24h Token 趋势**（柱体按免费/付费堆叠；悬停提示与可展开明细表保留调用、成功、失败和输入/输出 Token）、最近 5 条失败调用；右侧栏依次为 **Go 套餐额度**（5h 滚动 / 本周 / 本月三只环形进度饼图，显示剩余百分比与重置日期，≤40% 转琥珀、≤15% 转红；下方是月度额度预测图（后台每小时采样，页面读取缓存）：绿色历史用量线/面积、琥珀色到期预测线/面积、100% 月度上限虚线、当前/到期圆点、日均用量、预计达到百分比与「用量/预测/月度上限」图例，预计超过 100% 时预测线和标注转红）、模型分布 Top 5（同一窗口，含平均 tok/s）、**模型目录**（免费对话 / 付费对话 / 决策模型 / 嵌入模型的堆叠构成条与 2×2 图例，含数量、占比与当前启用数；有目录权限标记时另起「目录标记：」列出需训练许可/部分地区受限数量，不与启用数混排）、运行状态（运行时长、活跃请求、上游地址、掩码后的上游 Key、冷却策略、虚拟密钥摘要） |
+| Token 用量 | 累计统计免费与付费调用的 Token（合计 / 输入 / 输出 / 调用次数）与缓存命中，下方表格按「模型 + 计费类型」列出调用次数、输入/输出/合计 Token、缓存命中 Token 与命中率，按合计 Token 降序；免费指免费密钥调用（`mode=free`），付费指付费密钥调用（`mode=normal`；后端保留的旧版直连 `legacy` 也计入付费）；实际模型为空的调用归入「未指定模型」 |
+| 调用记录 | 按模式（付费 / 免费；`mode=normal` 在界面显示为“付费”）和结果（成功/失败）筛选，按模型或路径搜索，每页 20/50/100 条，分页与刷新；表格「缓存命中」列显示命中 Token、命中率与写入量（无缓存信息显示「未上报」），展开行可查看尝试链、错误详情、平均输出速度与缓存命中/写入/命中率；旧版直连 `legacy` 记录不再有单独筛选项，界面按付费展示；只展示元数据，不含请求/响应体 |
 | 模型路由 | 模型目录摘要与「刷新目录」；目录权限汇总（来自上游 `go` 元数据的需训练许可/部分地区受限/ZDR 数量与说明，见 `#catalog-permission-note`）；付费模型策略（默认模型下拉、可搜索的启用模型勾选列表，模型名旁显示「需训练许可」「部分地区受限」「ZDR」标签，悬停查看含义；「部分地区受限」只是上游模型级标记，不代表当前地区不可用）；免费模型队列（拖动或上移/下移按钮调整顺序、启用开关、冷却/降级/不可用状态与原因、剩余时间、「清除冷却与不可用」）；「保存模型配置」「放弃更改」、未保存指示与行内校验；有未保存更改时页面标题旁显示“有未保存的更改”徽标，保存/放弃栏固定吸附在视口底部，刷新或关闭页面会触发浏览器离开确认 |
 
 控制台行为要点：
@@ -28,9 +28,10 @@
 - 月度额度预测图：以月度周期起点（`resetsAt` 前一个月的同一 UTC 时间）0% 为锚点，历史用量来自 `data/go-usage-history.json` 的每小时采样（后台定时轮询，控制台关闭也继续）并实时并入当前点，采样点之间以直线连接；预测线从当前点直线连接到续费日，预计百分比按「当前已用 × 总周期 / 已过时间」计算，日均按「当前已用 / 已过天数」计算。标题显示已用比例与续费日期，右上角徽标和末端标注显示预计值；Y 轴按预测值延伸到 50% 的倍数（最低 150%，上限 300%，超出显示 `>300%` 而正文仍给出实际预计值）；X 轴标出起点、约 1/3、约 2/3 和续费日（本地日期）。图表使用静态 SVG 骨架，脚本只更新属性与文本，不创建 DOM、不加载外部资源；没有可用月度数据或到期时间时显示占位说明，不影响三个环形进度。
 - 视觉与动效：卡片、标签栏、弹窗与轻提示采用半透明毛玻璃（`backdrop-filter: blur` 叠在缓慢漂移的蓝/绿/紫极光与淡网格背景上），不支持模糊时自动回退为不透明底；KPI 卡片带状态色调的柔和光晕与顶部光线。动效包括：视图切换时各区块错峰淡入上移（延迟 0/45/90/130ms，只动 `transform` / `opacity`）；24h 趋势柱在进入概览后的首次渲染逐柱生长（每柱 16ms，后续 5 秒轮询不重播）；PK 数据变化时分段条扫光一次；KPI 卡与 PK 卡悬停抬升 2px 并加深描边光晕；表格行悬停高亮；运行状态“运行中”带呼吸绿点；PK 的 VS 徽章带缓慢旋转光晕。悬停抬升仅在 `(hover: hover) and (pointer: fine)` 生效；`prefers-reduced-motion: reduce` 下停用全部入场、漂移、旋转、扫光、呼吸与悬停位移。滚动性能模式：滚轮、触摸或滚动事件期间（约 160ms 无滚动后结束），卡片、标签栏与底部粘性表单栏临时关闭大面积实时 `backdrop-filter`（卡片/标签栏保留原有半透明底与高光，表单栏改用不透明底）并暂停卡片/标签的悬停过渡，手势停止后立即恢复完整毛玻璃；小浮层、轻提示和对话框始终保留模糊。监听器均为 `passive`，不阻塞原生滚动；静止时画质与原特效版本一致。
 - 红蓝 PK 栏（概览）：对比的是 `state.tokenUsage` 中**全部历史累计**的合计 Token（不是上方 KPI 的近 24 个整点小时窗口，卡片内已注明）；蓝方 = 免费密钥调用（`mode=free`），红方 = 付费调用（`mode=normal`；旧版直连 `legacy` 也计入）。两侧显示合计 Token、输入/输出拆分、调用次数与占比；下方分段条按占比展示红蓝对决（一侧为 0 时该段隐藏，另一侧填满），并给出领先方与差值（占总量百分比）。占比用一位小数，非零但不足 0.1% 显示 `<0.1%`、超过 99.9% 显示 `>99.9%`，避免小比例被四舍五入成 0% 或 100%。`Token 用量` 页保留免费/付费两张 KPI 卡与模型明细表，颜色约定与 PK 一致（免费=蓝、付费=红）。
+- 缓存命中（概览 / Token 用量 / 调用记录）：输入 Token 统一为总输入（含缓存命中与缓存写入）；概览的 Token 输入/输出 KPI 内嵌缓存命中条，显示 24h 缓存命中 Token、命中率与比例条，仅统计上游返回缓存信息的调用，覆盖不完整时提示「仅统计已返回缓存信息的 N / M 次调用」；调用记录新增「缓存命中」列（命中 Token、命中率、写入量）与展开详情；Token 用量页展示累计缓存命中、命中率与覆盖调用数（模型行悬停提示说明命中率所基于的覆盖次数）。无缓存信息的旧记录显示「未上报」，不按 0% 计入命中率分母。
 - 实时输出速度与活跃调用（概览）：KPI 数值是当前所有已产出 Token 的流式调用实时速度**合计**（有估算成分时带 `≈`）；标题旁始终有带 `▾` 的计数按钮（空闲显示「空闲」，单路显示「1 路输出中 / 1 路等待中」，多路显示「N 路输出中 · M 路等待」或「N 路等待中」），副标题给出总输出 Token、最长耗时或空闲时的最近平均速度。把鼠标悬停在速度 KPI 卡上时，卡片下方浮出活跃调用浮层（不占布局）；若下方空间不足则自动翻转向上。浮层在空闲、载入、不可用、单路与并发时都可用：有调用时逐路列出模型、免费/付费标签、单路实时速度（或等待首 token / 等待响应）、输出 Token 与已进行时间；空闲时显示最近平均速度与空状态说明；`summarizeLiveCalls` 保留全部并发调用，流式按速度降序、等待按耗时降序排列。触屏或键盘可点按 / 回车 / Space 计数按钮锁定展开（`aria-expanded`），Esc、点击外部或焦点移出关闭；鼠标移出卡片后自动收起。后端状态快照返回完整的 `runtime.activeCalls` 数组，前端不再只展示第一条；浮层动画遵守 `prefers-reduced-motion`。
 - 24h Token 趋势（概览）：按**中国时间（UTC+8）整点**分桶，展示近 24 个整点小时（当前小时为部分数据）的 Token 用量，柱体按免费（蓝）/ 付费（红）堆叠；柱高与峰值按 Token 总量计算，零 Token 小时显示为灰色短柱。悬停柱体显示该小时 Token（免费/付费、输入/输出）与调用/成功/失败次数；明细表列出中国时间、Token 用量、免费、付费、调用、成功、失败。数据来自 `stats.hourly` 各桶的 `inputTokens`、`outputTokens`、`totalTokens`、`freeTokens`、`paidTokens`；KPI 的 `stats.last24h` 与趋势使用完全相同的 24 个整点桶，两者数值一致。`Token 用量` 页与红蓝 PK 的累计口径不受影响（免费 = `mode=free`，付费 = `normal`/`legacy`）。
-- Token 用量累计值保存在 `<数据目录>/token-usage.json`，独立于调用记录；从旧版本首次启动时若没有该文件（或文件损坏），会从当前调用记录重建并写回。Token 只取上游 usage 元数据（缺失按 0），失败调用也计入调用次数。
+- Token 用量累计值保存在 `<数据目录>/token-usage.json`，独立于调用记录；从旧版本首次启动时若没有该文件（或文件损坏），会从当前调用记录重建并写回。Token 只取上游 usage 元数据（缺失按 0），失败调用也计入调用次数；账本同时累计缓存命中/写入、缓存覆盖调用数与覆盖输入总量，旧版账本缺少这些字段时按 0 载入，不会拉低后续命中率。
 - 被环境变量覆盖的上游字段在保存时不会提交；直接调用管理 API 提交被覆盖字段会得到 `400 env_override_active`。
 - 「清除冷却与不可用」清除内存中的冷却/降级/最近错误/最近成功状态（包括首个输出超时产生的冷却），并清除持久化的地区/训练许可不可用标记，让下一次 `auto` 请求可提前重试；不修改持久化配置，也不刷新上游额度。冷却到期后会自动恢复，无需手动重置；重启代理会清空内存中的冷却/降级状态，但已持久化的不可用标记会保留到手动清除或该模型直接调用成功。
 - 如果打开 `/admin` 返回 `403 admin_forbidden`，默认请通过 `http://127.0.0.1:<端口>/admin`、`http://localhost:<端口>/admin` 或 `http://[::1]:<端口>/admin` 访问；启用 `OPENCODE_ADMIN_ALLOW_LAN=1` 后，也可通过 `http://<本机局域网IP>:<端口>/admin` 访问（`Host` 必须是私有 IP 字面量，不能是域名/主机名；公网 IP 仍会被拒绝）。控制台没有登录密码：本机其他可访问回环端口的进程，以及启用局域网管理后同一可信局域网内可访问该端口的设备，都能读取状态接口中的完整虚拟密钥并修改配置。
@@ -78,7 +79,9 @@
 | `ok` | 仅当最终状态为 2xx 且响应完整结束（含客户端在成功终止 SSE 事件之后关闭、代理已排空上游尾部的完成情况）时为 `true` |
 | `durationMs` | 从收到请求到记录完成的耗时（毫秒，非负） |
 | `attempts` | 尝试链，元素为 `{ model, status, outcome }`。旧版直连的 `model` 为 `null`；`outcome` 取值：`success`（2xx 且收到有效输出/空响应结束并开始向客户端提交）、`relayed`（原样中继的失败/非 2xx）、`cooldown`（402/404/429 或未匹配地区/训练许可的 403 触发冷却）、`unavailable`（403 地区/训练许可，持久标记该模型不可用）、`transient`（500/502/503/504 不冷却，或 2xx 后尚未发出有效输出上游即断开）、`timeout`（2xx 后连续静默超过首个输出静默超时窗口仍无有效输出）、`unreachable`（连接失败）、`aborted`（客户端中止） |
-| `inputTokens`、`outputTokens`、`totalTokens` | 上游 usage 元数据中的非负整数；缺失为 `null` |
+| `inputTokens`、`outputTokens`、`totalTokens` | 上游 usage 元数据中的非负整数；缺失为 `null`。识别到缓存信息时，`inputTokens` 归一化为**总输入**（含缓存命中与缓存写入，见「Token 与费用提取」）；若缓存使输入总量高于上游原始输入，`totalTokens` 会提升到至少 `inputTokens + outputTokens`（上游未报告总量时仍为 `null`） |
+| `cacheReadTokens` | 缓存命中的输入 Token（非负整数）；上游未返回任何缓存信息时为 `null`；只有写入信息而无命中信息时按 `0` 记录 |
+| `cacheWriteTokens` | 写入缓存的输入 Token（非负整数；OpenCode `cache_write_5m + cache_write_1h` 或 Anthropic `cache_creation_input_tokens` / `cache_creation` 合计）；上游未返回写入信息时为 `null`，包括只报告命中字段的 OpenAI / Gemini 响应 |
 | `costUsd` | 上游返回的费用元数据（非负数字）；缺失为 `null`；绝不由目录价格计算 |
 | `billingSource` | 上游 `opencode.billing_source` 字符串；缺失为 `null` |
 | `error` | 有界字符串（最多 300 字符），形如 `code: message`；成功时为 `null`。只含清洗后的错误码/消息，不含请求体、响应体或响应头 |
@@ -86,7 +89,7 @@
 示例（实际为单行 JSON）：
 
 ```json
-{"id":"00000000-0000-4000-8000-000000000000","ts":"2026-12-17T12:00:00.000Z","mode":"free","keySource":"virtual-free","protocol":"openai-chat","pathname":"/openai/v1/chat/completions","requestedModel":"auto","actualModel":"free-model-b","stream":false,"status":200,"ok":true,"durationMs":842.5,"attempts":[{"model":"subq-savant-1.4-free","status":429,"outcome":"cooldown"},{"model":"free-model-b","status":200,"outcome":"success"}],"inputTokens":20,"outputTokens":7,"totalTokens":27,"costUsd":0,"billingSource":"free","error":null}
+{"id":"00000000-0000-4000-8000-000000000000","ts":"2026-12-17T12:00:00.000Z","mode":"free","keySource":"virtual-free","protocol":"openai-chat","pathname":"/openai/v1/chat/completions","requestedModel":"auto","actualModel":"free-model-b","stream":false,"status":200,"ok":true,"durationMs":842.5,"attempts":[{"model":"subq-savant-1.4-free","status":429,"outcome":"cooldown"},{"model":"free-model-b","status":200,"outcome":"success"}],"inputTokens":20,"outputTokens":7,"totalTokens":27,"cacheReadTokens":null,"cacheWriteTokens":null,"costUsd":0,"billingSource":"free","error":null}
 ```
 
 `error` 在调用记录和 `GET /admin/api/calls` 中是字符串（如 `upstream_error: Upstream returned HTTP 429`、`free_models_cooling: ...`、`invalid_json: ...`）；代理/管理端的错误响应体中 `error` 才是 `{ type, code, message }` 对象。
@@ -105,9 +108,11 @@
 - JSON 响应（`application/json` 或 `*+json`）：最多检查 1 MiB 字节，在响应结束时解析一次；超限、解析失败或非 JSON 内容类型不提取。
 - SSE（`text/event-stream`）：增量解析 `data:` 事件（支持 LF、CRLF、CR 与跨块切分），单行/单事件超过 256 KiB 会被丢弃；`[DONE]`、注释行、畸形事件被忽略；按事件合并 usage。
 - 识别的 token 形状：OpenAI Chat `usage.prompt_tokens` / `completion_tokens` / `total_tokens`；OpenAI Responses `usage.input_tokens` / `output_tokens` / `total_tokens`；Anthropic `message.usage` 或 `usage` 中的 `input_tokens` / `output_tokens`；Gemini `usageMetadata.promptTokenCount` / `candidatesTokenCount` / `totalTokenCount`。
+- 缓存字段：读取 OpenCode `opencode.tokens`（`cache_read` 为命中、`cache_write_5m + cache_write_1h` 为写入，`input` 为不含缓存读写的输入）；同时兼容 OpenAI `prompt_tokens_details.cached_tokens` / `input_tokens_details.cached_tokens`、Anthropic `cache_read_input_tokens` / `cache_creation_input_tokens` / `cache_creation.ephemeral_5m_input_tokens` + `ephemeral_1h_input_tokens`、Gemini `cachedContentTokenCount`、DeepSeek `prompt_cache_hit_tokens`。多种来源同时出现时命中/写入各取最大值，避免重复计数；跨 SSE 事件时命中、写入、输入、输出、总量均取最大值。
+- 缓存口径归一化：OpenCode 的 `opencode.tokens.input` 与 Anthropic 的 `input_tokens` 不含缓存，故 `inputTokens = 非缓存输入 + 缓存命中 + 缓存写入`；OpenAI / Gemini 的原生输入通常已包含缓存 Token，`inputTokens` 保持不变（若原生输入意外小于缓存总量，则按 `输入 + 缓存命中 + 缓存写入` 兜底）。缓存字段缺失时为 `null`，不会把旧记录当成 0 缓存或拉低命中率；`cacheReadTokens / inputTokens` 即缓存命中率。开启缓存归一化且上游报告了 `totalTokens` 时，`totalTokens` 至少提升到 `inputTokens + outputTokens`，避免总量小于输入；上游未报告总量时仍保持 `null`。
 - 费用取自 `usage.cost`、根级 `cost` 或 usage 容器同级的 `cost`；`billing_source` 取自任意 `opencode.billing_source`。跨事件合并时 token 取已见最大值，费用与 billing source 取最新的非空值。
-- 缺失字段在调用记录中保持 `null`；统计汇总时缺失 token/费用按 0 累加。多个 usage 对象/事件中出现不同值时的合并规则以“token 取最大、费用/来源取最新”为准。
-- Anthropic 风格响应若没有返回总 token 数，`totalTokens` 保持 `null`；输入/输出 token 仍分别记录与展示，不会用输入+输出推算总数。
+- 缺失字段在调用记录中保持 `null`；统计汇总时缺失 token/费用按 0 累加；但缓存命中率只统计带缓存信息的调用：旧记录或未返回缓存字段的响应不会进入命中率分母，也不会显示为 0% 命中。多个 usage 对象/事件中出现不同值时的合并规则以“token 取最大、费用/来源取最新”为准，缓存字段同样取最大。
+- Anthropic 风格响应若没有返回总 token 数，`totalTokens` 保持 `null`；输入/输出 token 仍分别记录与展示，不会用输入+输出推算总数。若响应带有缓存字段，`inputTokens` 已按总输入归一化（非缓存输入 + 缓存命中 + 缓存写入）。
 - 流式响应可能完全不包含 usage（例如 Chat Completions 流式请求未要求返回 usage）；代理不会注入 `stream_options.include_usage`，也不会修改请求体来强制上游返回 usage。此时调用记录的 token/费用字段为 `null`。
 - usage 提取是尽力而为且非阻塞的：它复制响应字节进行旁路解析，不会延迟、修改或缓冲发往客户端的字节；提取失败只表现为 usage 缺失，不会导致调用失败。
 - 控制台不再展示「估算费用」：免费模型调用占多数时上游返回的 `costUsd` 恒为 0，参考价值有限。`costUsd` 仍保留在调用记录与统计 API 中（值仍来自上游元数据）；控制台改为展示实时/平均输出速度、Go 套餐额度百分比与月度额度预测（历史/预测曲线、日均、预计达到百分比）。
@@ -118,7 +123,7 @@
 `GET /admin/api/state` 的 `stats` 与 `GET /admin/api/calls` 基于同一份内存中的调用记录（默认全量）：
 
 - `retainedCalls`：当前内存中的记录总数（默认等于全部历史，无上限；仅当显式启用有界模式时小于总数）。
-- `last24h`：与 `hourly` **相同的 24 个中国时间（UTC+8）整点小时桶**的合计（含当前未满小时；不是严格滚动 24 小时），因此恒等于 `hourly` 各桶 `calls`/`successes`/`errors`/`inputTokens`/`outputTokens`/`totalTokens` 之和；包含 `calls`、`successes`、`errors`、`successRate`（无调用时为 `null`）、`inputTokens`、`outputTokens`、`totalTokens`、`costUsd`（缺失按 0 累加）。控制台概览 KPI 使用该合计。
+- `last24h`：与 `hourly` **相同的 24 个中国时间（UTC+8）整点小时桶**的合计（含当前未满小时；不是严格滚动 24 小时），因此恒等于 `hourly` 各桶 `calls`/`successes`/`errors`/`inputTokens`/`outputTokens`/`totalTokens` 之和；包含 `calls`、`successes`、`errors`、`successRate`（无调用时为 `null`）、`inputTokens`、`outputTokens`、`totalTokens`、`costUsd`（缺失按 0 累加），以及缓存字段 `cacheReadTokens`、`cacheWriteTokens`、`cacheInputTokens`、`cacheCalls`：`cacheCalls` 是窗口内带缓存信息的调用数，`cacheInputTokens` 是这些调用的总输入（含缓存），命中率 = `cacheReadTokens / cacheInputTokens`；无缓存信息的调用不进入分母。缓存字段仅在 `last24h` 与累计账本聚合，`hourly` 桶不含缓存字段。控制台概览 KPI 使用该合计。
 - `hourly`：24 个按中国时间（UTC+8）整点对齐的小时桶（最旧在前，最后一个是当前中国时间小时，可能未满），每项 `{ start, calls, successes, errors, inputTokens, outputTokens, totalTokens, freeTokens, paidTokens }`；`start` 仍是桶边界的 UTC ISO 时间戳（UTC+8 为整小时偏移，整点边界与 UTC 整点相同），控制台按固定 UTC+8 显示标签；`totalTokens = freeTokens + paidTokens`（免费 = `mode=free`，付费 = `normal`/`legacy`），口径与 `last24h` / `tokenUsage` 一致（上游 usage 缺失按 0）。控制台 Token 趋势图与明细表使用该数据；调用、成功、失败次数仍在悬停提示和明细表中展示。
 - `daily`：7 个按中国时间（UTC+8）自然日对齐的日桶（最旧在前，最后一个是当前中国日期；中国 00:00 = 前一日 16:00 UTC），每项 `{ date: "YYYY-MM-DD", calls, successes, errors }`，其中 `date` 为中国日历日期。
 - `byModel`：与 `last24h` 相同的 24 个中国时间整点小时桶内，按调用次数排序的 Top 5 实际模型（`actualModel` 为空的记录忽略；次数相同按模型名排序），含 `calls`、`successes`、`errors`、`successRate`、`inputTokens`、`outputTokens`、`totalTokens`、`costUsd`、`durationMs`（该模型调用耗时总和）。控制台「平均 tok/s」= `outputTokens / (durationMs / 1000)`（含等待首 token 的时间），仅作速度参考。
@@ -126,7 +131,7 @@
 - 口径一致：KPI `last24h`、趋势图/`hourly` 24 桶合计与 `byModel` 使用同一组 24 个中国时间整点桶（含当前未满小时），因此 KPI 与趋势、模型分布合计一致；`daily` 按中国自然日单独聚合。时间戳晚于当前时间的记录仍会保留，但不计入时间聚合。
 - 调用记录按 `mode` 过滤时只接受 `normal`、`free`、`legacy`（精确匹配；`all` 不是特殊值，会匹配不到）；`status` 只接受 `success` 或 `error`；空值表示不过滤。
 
-`GET /admin/api/state` 顶层另有跨重启累计的 `tokenUsage`（独立于调用记录）：`free` 与 `paid` 各含 `{ calls, inputTokens, outputTokens, totalTokens }`；`byModel` 为 `[{ model, mode, calls, inputTokens, outputTokens, totalTokens }]`，其中 `mode` 为 `free`（仅 `mode=free` 的调用）或 `paid`（`normal` 与 `legacy` 调用），`model` 为实际模型 ID 或 `null`（未指定模型），按 `totalTokens` 降序、再按 `calls` 降序和模型名排序。Token 只取上游 usage 元数据（缺失按 0），失败调用也计调用次数。账本持久化在 `<数据目录>/token-usage.json`，不随调用记录清理或归档丢失；账本缺失或损坏时从当前调用记录重建并写回。
+`GET /admin/api/state` 顶层另有跨重启累计的 `tokenUsage`（独立于调用记录）：`free` 与 `paid` 各含 `{ calls, inputTokens, outputTokens, totalTokens, cacheReadTokens, cacheWriteTokens, cacheInputTokens, cacheCalls }`；`byModel` 为 `[{ model, mode, calls, inputTokens, outputTokens, totalTokens, cacheReadTokens, cacheWriteTokens, cacheInputTokens, cacheCalls }]`，其中 `mode` 为 `free`（仅 `mode=free` 的调用）或 `paid`（`normal` 与 `legacy` 调用），`model` 为实际模型 ID 或 `null`（未指定模型），按 `totalTokens` 降序、再按 `calls` 降序和模型名排序。Token 只取上游 usage 元数据（缺失按 0），失败调用也计调用次数；累计命中率 = 该桶 `cacheReadTokens / cacheInputTokens`，同样只统计带缓存信息的调用。旧版账本文件缺少缓存字段时以 0 载入（`cacheCalls` 为 0，因此不会把历史调用当成 0% 命中）。账本持久化在 `<数据目录>/token-usage.json`，不随调用记录清理或归档丢失；账本缺失或损坏时从当前调用记录重建并写回。
 
 ## 限制与注意事项
 

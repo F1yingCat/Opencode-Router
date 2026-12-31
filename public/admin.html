@@ -451,6 +451,17 @@ code { font-family: var(--mono); overflow-wrap: anywhere; }
 .kpi-meter-fill { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--accent); transition: width 240ms ease; }
 .kpi[data-tone="warn"] .kpi-meter-fill { background: var(--warn); }
 .kpi[data-tone="danger"] .kpi-meter-fill { background: var(--danger); }
+/* Cache hit strip inside the Token input/output KPI: cache is a share of
+   input, so it belongs beside that figure rather than in a fifth KPI card. */
+.kpi-cache { margin-top: 10px; padding-top: 9px; border-top: 1px dashed rgba(148, 163, 184, 0.22); }
+.kpi-cache-row { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; }
+.kpi-cache-label { color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: 0.02em; }
+.kpi-cache-value { font-family: var(--mono); font-size: 13px; font-weight: 600; color: var(--text-soft); font-variant-numeric: tabular-nums; }
+.kpi-cache-rate { margin-left: auto; font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--accent-hover); font-variant-numeric: tabular-nums; }
+.kpi-cache-rate.is-empty { color: var(--muted); font-weight: 600; }
+.kpi-cache-note { margin: 5px 0 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
+.kpi-meter--cache { height: 4px; margin-top: 6px; background: rgba(34, 197, 94, 0.12); }
+.kpi-meter--cache .kpi-meter-fill { background: var(--accent); }
 
 /* Live concurrency: speed KPI chip + hover/focus popover with per-stream rows */
 .kpi-label { flex-wrap: wrap; row-gap: 4px; }
@@ -961,7 +972,7 @@ code { font-family: var(--mono); overflow-wrap: anywhere; }
 .data-table td { padding: 10px 12px; border-bottom: 1px solid var(--border-soft); vertical-align: top; transition: background-color var(--dur-fast) ease; }
 .data-table tbody tr:last-child td { border-bottom: 0; }
 .data-table.compact th, .data-table.compact td { padding: 8px 10px; font-size: 13px; }
-.calls-table { min-width: 840px; }
+.calls-table { min-width: 980px; }
 .model-dist-table { min-width: 480px; }
 .hourly-table { min-width: 640px; }
 .model-dist-table .model-name, .calls-table .model-name { overflow-wrap: anywhere; }
@@ -1566,6 +1577,15 @@ html.is-scroll-fast .form-bar {
           <p class="kpi-label"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></svg>Token 输入 / 输出</p>
           <p class="kpi-value is-pair" id="kpi-tokens">—</p>
           <p class="kpi-sub" id="kpi-tokens-sub">正在载入…</p>
+          <div class="kpi-cache" id="kpi-cache" role="group" aria-label="缓存命中统计">
+            <div class="kpi-cache-row">
+              <span class="kpi-cache-label">缓存命中</span>
+              <span class="kpi-cache-value" id="kpi-cache-value">—</span>
+              <span class="kpi-cache-rate is-empty" id="kpi-cache-rate">—</span>
+            </div>
+            <div class="kpi-meter kpi-meter--cache" aria-hidden="true"><span class="kpi-meter-fill" id="kpi-cache-meter-fill"></span></div>
+            <p class="kpi-cache-note" id="kpi-cache-note" hidden></p>
+          </div>
         </article>
         <article class="card kpi" id="kpi-speed-card" data-tone="info">
           <p class="kpi-label"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 17a8.5 8.5 0 1 1 15 0"/><path d="m12 13 4-4"/><path d="M12 17h.01"/></svg>实时输出速度<button type="button" class="live-count" id="kpi-speed-concurrency" aria-expanded="false" aria-controls="kpi-speed-popover" hidden></button></p>
@@ -1584,7 +1604,7 @@ html.is-scroll-fast .form-bar {
         </article>
       </div>
 
-      <p class="kpi-scope">统计窗口：近 24 个整点小时（中国时间 UTC+8，含当前未满小时）；下方 24h 趋势与「模型分布 Top 5」使用同一窗口。</p>
+      <p class="kpi-scope">统计窗口：近 24 个整点小时（中国时间 UTC+8，含当前未满小时）；下方 24h 趋势与「模型分布 Top 5」使用同一窗口。缓存命中率仅统计上游返回缓存信息的调用，输入 Token 含缓存命中与缓存写入。</p>
 
       <article class="card overview-pk" aria-labelledby="overview-pk-title">
         <header class="card-head">
@@ -1849,7 +1869,7 @@ html.is-scroll-fast .form-bar {
         <div>
           <p class="eyebrow">TOKEN USAGE</p>
           <h2 id="token-usage-title" class="view-title" tabindex="-1">Token 用量</h2>
-          <p class="view-sub">累计统计免费与付费调用消耗的 Token（输入 / 输出 / 合计），下方按模型列出明细。免费指免费密钥调用，付费指付费密钥调用；累计值保存在本地，重启和记录轮转不会丢失。</p>
+          <p class="view-sub">累计统计免费与付费调用消耗的 Token（输入 / 输出 / 合计）与缓存命中，下方按模型列出明细。输入 Token 含缓存命中与缓存写入；缓存命中率仅统计上游返回缓存信息的调用。免费指免费密钥调用，付费指付费密钥调用；累计值保存在本地，重启和记录轮转不会丢失。</p>
         </div>
       </div>
 
@@ -1883,11 +1903,13 @@ html.is-scroll-fast .form-bar {
                 <th scope="col" class="num">调用</th>
                 <th scope="col" class="num">输入 Token</th>
                 <th scope="col" class="num">输出 Token</th>
+                <th scope="col" class="num">缓存命中</th>
+                <th scope="col" class="num">命中率</th>
                 <th scope="col" class="num">合计 Token</th>
               </tr>
             </thead>
             <tbody id="usage-models-body">
-              <tr><td colspan="6" class="table-state">正在载入…</td></tr>
+              <tr><td colspan="8" class="table-state">正在载入…</td></tr>
             </tbody>
           </table>
         </div>
@@ -1900,7 +1922,7 @@ html.is-scroll-fast .form-bar {
         <div>
           <p class="eyebrow">CALL HISTORY</p>
           <h2 id="calls-title" class="view-title" tabindex="-1">调用记录</h2>
-          <p class="view-sub">查看网关记录的每次调用，包括模式、模型重写、状态与尝试链。记录按时间从新到旧排列，仅保存元数据，不包含请求或响应体。</p>
+          <p class="view-sub">查看网关记录的每次调用，包括模式、模型重写、状态、尝试链与缓存命中。输入 Token 含缓存命中与写入；无缓存信息的旧记录在缓存列显示「未上报」。记录按时间从新到旧排列，仅保存元数据，不包含请求或响应体。</p>
         </div>
       </div>
 
@@ -1971,12 +1993,13 @@ html.is-scroll-fast .form-bar {
                 <th scope="col">模型</th>
                 <th scope="col">状态</th>
                 <th scope="col">耗时</th>
-                <th scope="col">Token 入 / 出</th>
+                <th scope="col" title="输入 Token 为总输入，含缓存命中与缓存写入">Token 入 / 出</th>
+                <th scope="col">缓存命中</th>
                 <th scope="col">操作</th>
               </tr>
             </thead>
             <tbody id="calls-body">
-              <tr><td colspan="7" class="table-state">正在载入调用记录…</td></tr>
+              <tr><td colspan="8" class="table-state">正在载入调用记录…</td></tr>
             </tbody>
           </table>
         </div>
@@ -3260,6 +3283,64 @@ const DASHBOARD_PURE = (function () {
     return `${Math.round(share * 10) / 10}%`
   }
 
+  /**
+   * Build the cache display view from a call record or an aggregate bucket.
+   *
+   * A call or bucket "reports cache" when `cacheReadTokens` or
+   * `cacheWriteTokens` is a number (0 included), or when an aggregate has
+   * `cacheCalls > 0`. Input tokens are the denominator because recorded
+   * `inputTokens` is total input including cache reads/writes for covered
+   * calls; `cacheInputTokens` (when present) is the covered aggregate's input
+   * total. Records without cache metadata return `reported: false` and never
+   * contribute a 0% hit rate.
+   */
+  function cacheUsageView({
+    cacheReadTokens,
+    cacheWriteTokens,
+    cacheInputTokens,
+    inputTokens,
+    cacheCalls,
+    calls,
+  } = {}) {
+    const count = (value) =>
+      typeof value === 'number' && Number.isFinite(value) && value >= 0 ? Math.trunc(value) : null
+    const readRaw = count(cacheReadTokens)
+    const writeRaw = count(cacheWriteTokens)
+    const coveredRaw = count(cacheCalls)
+    const reported =
+      coveredRaw !== null ? coveredRaw > 0 : readRaw !== null || writeRaw !== null
+    const totalCalls = count(calls)
+    if (!reported) {
+      return {
+        reported: false,
+        hitTokens: 0,
+        writeTokens: 0,
+        inputTokens: 0,
+        hitRate: null,
+        hitRateText: '—',
+        coveredCalls: 0,
+        totalCalls: totalCalls ?? 0,
+        partial: false,
+      }
+    }
+    const hitTokens = readRaw ?? 0
+    const writeTokens = writeRaw ?? 0
+    const denominator = count(cacheInputTokens) ?? count(inputTokens) ?? 0
+    const hitRate = usageSharePercent(hitTokens, denominator)
+    const coveredCalls = coveredRaw ?? 0
+    return {
+      reported: true,
+      hitTokens,
+      writeTokens,
+      inputTokens: denominator,
+      hitRate,
+      hitRateText: hitRate === null ? '—' : formatUsageShare(hitTokens, denominator),
+      coveredCalls,
+      totalCalls: totalCalls ?? 0,
+      partial: totalCalls !== null && coveredRaw !== null && coveredCalls < totalCalls,
+    }
+  }
+
   function quotaRemainingPercent(usedPercent) {
     if (typeof usedPercent !== 'number' || !Number.isFinite(usedPercent)) return null
     return Math.max(0, Math.min(100, Math.round(100 - usedPercent)))
@@ -3579,6 +3660,7 @@ const DASHBOARD_PURE = (function () {
     summarizeLiveCalls,
     usageSharePercent,
     formatUsageShare,
+    cacheUsageView,
     quotaRemainingPercent,
     quotaTone,
     callsChromeText,
@@ -3636,6 +3718,7 @@ const DASHBOARD_PURE = (function () {
     summarizeLiveCalls,
     usageSharePercent,
     formatUsageShare,
+    cacheUsageView,
     quotaRemainingPercent,
     quotaTone,
     callsChromeText,
@@ -4165,6 +4248,7 @@ const DASHBOARD_PURE = (function () {
       setText('kpi-success-sub', unavailable ? '状态不可用' : '正在载入…')
       setText('kpi-tokens', '—')
       setText('kpi-tokens-sub', unavailable ? '状态不可用' : '正在载入…')
+      resetOverviewCache(unavailable ? '状态不可用' : '正在载入…')
       renderLiveSpeed(null)
       setKpiTone('kpi-success-card', 'ok')
       setMeterWidth(0)
@@ -4226,6 +4310,15 @@ const DASHBOARD_PURE = (function () {
         : totalTokens > 0
           ? `上游报告总量 ${formatCount(totalTokens)}`
           : '输入 / 输出分开统计',
+    )
+    renderOverviewCache(
+      cacheUsageView({
+        cacheReadTokens: last24h.cacheReadTokens,
+        cacheWriteTokens: last24h.cacheWriteTokens,
+        cacheInputTokens: last24h.cacheInputTokens,
+        cacheCalls: last24h.cacheCalls,
+        calls: callsCount,
+      }),
     )
     renderLiveSpeed(currentState)
 
@@ -4455,6 +4548,67 @@ const DASHBOARD_PURE = (function () {
   function setMeterWidth(percent) {
     const fill = byId('kpi-success-meter-fill')
     if (fill) fill.style.width = `${Math.max(0, Math.min(100, percent))}%`
+  }
+
+  function resetOverviewCache(text) {
+    const group = byId('kpi-cache')
+    const rateEl = byId('kpi-cache-rate')
+    const fill = byId('kpi-cache-meter-fill')
+    const noteEl = byId('kpi-cache-note')
+    setText('kpi-cache-value', '—')
+    setText('kpi-cache-rate', '—')
+    if (rateEl) rateEl.classList.add('is-empty')
+    if (fill) fill.style.width = '0%'
+    if (group) {
+      group.removeAttribute('title')
+      group.setAttribute('aria-label', `缓存命中统计：${text}`)
+    }
+    if (noteEl) {
+      noteEl.hidden = text === ''
+      noteEl.textContent = text
+    }
+  }
+
+  function renderOverviewCache(cache) {
+    const group = byId('kpi-cache')
+    const rateEl = byId('kpi-cache-rate')
+    const fill = byId('kpi-cache-meter-fill')
+    const noteEl = byId('kpi-cache-note')
+    if (!cache.reported) {
+      resetOverviewCache('统计窗口内暂无带缓存信息的调用')
+      setText('kpi-cache-rate', '未上报')
+      if (group) group.setAttribute('aria-label', '缓存命中暂无数据：统计窗口内暂无带缓存信息的调用')
+      return
+    }
+    setText('kpi-cache-value', formatTokenCompact(cache.hitTokens))
+    setText('kpi-cache-rate', cache.hitRateText)
+    const muted = cache.hitRate === null || cache.hitRate <= 0
+    if (rateEl) rateEl.classList.toggle('is-empty', muted)
+    if (fill) {
+      fill.style.width = `${cache.hitRate === null ? 0 : Math.max(0, Math.min(100, cache.hitRate))}%`
+    }
+    const detailParts = [
+      `命中 ${formatCount(cache.hitTokens)}`,
+      `输入 ${formatCount(cache.inputTokens)}`,
+    ]
+    if (cache.writeTokens > 0) detailParts.push(`写入 ${formatCount(cache.writeTokens)}`)
+    detailParts.push(`命中率 ${cache.hitRateText}`)
+    if (cache.partial) {
+      detailParts.push(`覆盖 ${formatCount(cache.coveredCalls)} / ${formatCount(cache.totalCalls)} 次调用`)
+    }
+    if (group) {
+      group.title = `缓存命中统计：${detailParts.join(' · ')}`
+      group.setAttribute(
+        'aria-label',
+        `缓存命中 ${formatCount(cache.hitTokens)} Token，命中率 ${cache.hitRateText}${cache.partial ? `，仅统计已返回缓存信息的 ${formatCount(cache.coveredCalls)} / ${formatCount(cache.totalCalls)} 次调用` : ''}`,
+      )
+    }
+    if (noteEl) {
+      noteEl.hidden = !cache.partial
+      noteEl.textContent = cache.partial
+        ? `仅统计已返回缓存信息的 ${formatCount(cache.coveredCalls)} / ${formatCount(cache.totalCalls)} 次调用`
+        : ''
+    }
   }
 
   function renderChart(stats) {
@@ -5024,7 +5178,16 @@ const DASHBOARD_PURE = (function () {
 
   function readUsageBucket(value) {
     if (!value || typeof value !== 'object') {
-      return { calls: 0, inputTokens: 0, outputTokens: 0, totalTokens: 0 }
+      return {
+        calls: 0,
+        inputTokens: 0,
+        outputTokens: 0,
+        totalTokens: 0,
+        cacheReadTokens: 0,
+        cacheWriteTokens: 0,
+        cacheInputTokens: 0,
+        cacheCalls: 0,
+      }
     }
     const number = (input) =>
       typeof input === 'number' && Number.isFinite(input) && input >= 0 ? input : 0
@@ -5033,6 +5196,10 @@ const DASHBOARD_PURE = (function () {
       inputTokens: number(value.inputTokens),
       outputTokens: number(value.outputTokens),
       totalTokens: number(value.totalTokens),
+      cacheReadTokens: number(value.cacheReadTokens),
+      cacheWriteTokens: number(value.cacheWriteTokens),
+      cacheInputTokens: number(value.cacheInputTokens),
+      cacheCalls: number(value.cacheCalls),
     }
   }
 
@@ -5169,6 +5336,23 @@ const DASHBOARD_PURE = (function () {
     applyOverviewPk(free, paid)
   }
 
+  function usageCacheSubText(bucket) {
+    const cache = cacheUsageView({
+      cacheReadTokens: bucket.cacheReadTokens,
+      cacheWriteTokens: bucket.cacheWriteTokens,
+      cacheInputTokens: bucket.cacheInputTokens,
+      cacheCalls: bucket.cacheCalls,
+      calls: bucket.calls,
+    })
+    const base = `输入 ${formatCount(bucket.inputTokens)} / 输出 ${formatCount(bucket.outputTokens)} · ${formatCount(bucket.calls)} 次调用`
+    const coverage = cache.partial
+      ? ` · 覆盖 ${formatCount(cache.coveredCalls)} / ${formatCount(cache.totalCalls)} 次调用`
+      : ''
+    return cache.reported
+      ? `${base} · 缓存命中 ${formatCount(cache.hitTokens)}（${cache.hitRateText}${coverage}）`
+      : `${base} · 缓存命中 —`
+  }
+
   function renderTokenUsage() {
     const freeTotal = byId('usage-free-total')
     const paidTotal = byId('usage-paid-total')
@@ -5183,7 +5367,7 @@ const DASHBOARD_PURE = (function () {
       setText('usage-models-summary', unavailable ? '状态不可用' : '正在载入…')
       if (tbody) {
         tbody.replaceChildren(
-          makeTableMessageRow(unavailable ? '无法载入 Token 用量数据。' : '正在载入 Token 用量…', 6),
+          makeTableMessageRow(unavailable ? '无法载入 Token 用量数据。' : '正在载入 Token 用量…', 8),
         )
       }
       return
@@ -5198,21 +5382,15 @@ const DASHBOARD_PURE = (function () {
       setText('usage-free-sub', '暂无累计数据')
       setText('usage-paid-sub', '暂无累计数据')
       setText('usage-models-summary', '暂无 Token 用量数据')
-      if (tbody) tbody.replaceChildren(makeTableMessageRow('暂无 Token 用量记录。', 6))
+      if (tbody) tbody.replaceChildren(makeTableMessageRow('暂无 Token 用量记录。', 8))
       return
     }
     const free = readUsageBucket(usage.free)
     const paid = readUsageBucket(usage.paid)
     setText('usage-free-total', formatCount(free.totalTokens))
-    setText(
-      'usage-free-sub',
-      `输入 ${formatCount(free.inputTokens)} / 输出 ${formatCount(free.outputTokens)} · ${formatCount(free.calls)} 次调用`,
-    )
+    setText('usage-free-sub', usageCacheSubText(free))
     setText('usage-paid-total', formatCount(paid.totalTokens))
-    setText(
-      'usage-paid-sub',
-      `输入 ${formatCount(paid.inputTokens)} / 输出 ${formatCount(paid.outputTokens)} · ${formatCount(paid.calls)} 次调用`,
-    )
+    setText('usage-paid-sub', usageCacheSubText(paid))
     const rows = Array.isArray(usage.byModel)
       ? usage.byModel.filter((entry) => entry && typeof entry === 'object')
       : []
@@ -5222,7 +5400,7 @@ const DASHBOARD_PURE = (function () {
     )
     if (!tbody) return
     if (rows.length === 0) {
-      tbody.replaceChildren(makeTableMessageRow('暂无 Token 用量记录。', 6))
+      tbody.replaceChildren(makeTableMessageRow('暂无 Token 用量记录。', 8))
       return
     }
     const fragment = document.createDocumentFragment()
@@ -5234,12 +5412,29 @@ const DASHBOARD_PURE = (function () {
       const isFree = row.mode === 'free'
       const typeCell = makeEl('td')
       typeCell.append(makeBadge(isFree ? '免费' : '付费', isFree ? 'info' : 'pk-paid'))
+      const cache = cacheUsageView({
+        cacheReadTokens: row.cacheReadTokens,
+        cacheWriteTokens: row.cacheWriteTokens,
+        cacheInputTokens: row.cacheInputTokens,
+        cacheCalls: row.cacheCalls,
+        calls: row.calls,
+      })
+      const cacheHitCell = makeEl('td', 'num', cache.reported ? formatCount(cache.hitTokens) : '—')
+      const cacheRateCell = makeEl('td', 'num', cache.reported ? cache.hitRateText : '—')
+      if (cache.reported) {
+        cacheHitCell.title = `缓存命中 ${formatCount(cache.hitTokens)} / 覆盖输入 ${formatCount(cache.inputTokens)} · 命中率 ${cache.hitRateText}`
+        if (cache.partial) {
+          cacheRateCell.title = `命中率仅统计已返回缓存信息的 ${formatCount(cache.coveredCalls)} / ${formatCount(cache.totalCalls)} 次调用`
+        }
+      }
       tr.append(
         modelCell,
         typeCell,
         makeEl('td', 'num', formatCount(row.calls)),
         makeEl('td', 'num', formatCount(row.inputTokens)),
         makeEl('td', 'num', formatCount(row.outputTokens)),
+        cacheHitCell,
+        cacheRateCell,
         makeEl('td', 'num', formatCount(row.totalTokens)),
       )
       fragment.append(tr)
@@ -5268,7 +5463,7 @@ const DASHBOARD_PURE = (function () {
   function renderCallsLoading() {
     hideCallsError()
     const tbody = byId('calls-body')
-    if (tbody) tbody.replaceChildren(makeTableMessageRow('正在载入调用记录…', 7))
+    if (tbody) tbody.replaceChildren(makeTableMessageRow('正在载入调用记录…', 8))
   }
 
   function showCallsError(error) {
@@ -5334,7 +5529,7 @@ const DASHBOARD_PURE = (function () {
   function buildCallsEmptyRow() {
     const tr = makeEl('tr')
     const td = makeEl('td', 'table-state')
-    td.colSpan = 7
+      td.colSpan = 8
     const inner = makeEl('div', 'table-state-inner')
     inner.append(makeEl('p', '', callHasActiveFilters() ? '没有匹配的调用记录，请调整筛选条件。' : '暂无调用记录。'))
     if (callHasActiveFilters()) {
@@ -5365,7 +5560,7 @@ const DASHBOARD_PURE = (function () {
     detailRow.id = detailId
     detailRow.hidden = !expanded
     const cell = makeEl('td')
-    cell.colSpan = 7
+    cell.colSpan = 8
     const detail = makeEl('div', 'call-detail')
 
     if (typeof call.error === 'string' && call.error.trim() !== '') {
@@ -5407,10 +5602,28 @@ const DASHBOARD_PURE = (function () {
     addDetailItem(grid, '实际模型', call.actualModel || '—', { mono: true })
     addDetailItem(grid, '流式响应', call.stream === true ? '是' : '否')
     const tokenValue = (value) => (typeof value === 'number' && Number.isFinite(value) ? formatCount(value) : '—')
+    const cache = cacheUsageView({
+      cacheReadTokens: call.cacheReadTokens,
+      cacheWriteTokens: call.cacheWriteTokens,
+      cacheInputTokens: call.inputTokens,
+    })
     addDetailItem(
       grid,
       'Token',
-      `输入 ${tokenValue(call.inputTokens)} / 输出 ${tokenValue(call.outputTokens)} / 总量 ${typeof call.totalTokens === 'number' && Number.isFinite(call.totalTokens) ? formatCount(call.totalTokens) : '未报告'}`,
+      `${cache.reported ? '输入（含缓存）' : '输入'} ${tokenValue(call.inputTokens)} / 输出 ${tokenValue(call.outputTokens)} / 总量 ${typeof call.totalTokens === 'number' && Number.isFinite(call.totalTokens) ? formatCount(call.totalTokens) : '未报告'}`,
+      { title: '输入 Token 为总输入（含缓存命中与缓存写入）；旧记录可能未包含缓存信息' },
+    )
+    addDetailItem(
+      grid,
+      '缓存',
+      cache.reported
+        ? `命中 ${tokenValue(cache.hitTokens)} / 写入 ${call.cacheWriteTokens === null ? '未上报' : tokenValue(cache.writeTokens)} / 命中率 ${cache.hitRateText}`
+        : '上游未返回缓存信息',
+      {
+        title: cache.reported
+          ? '命中率 = 缓存命中 Token ÷ 总输入 Token（含缓存命中与写入）；写入为 5m / 1h 缓存创建 Token 合计'
+          : undefined,
+      },
     )
     addDetailItem(grid, '计费来源', call.billingSource || '—')
     addDetailItem(
@@ -5498,6 +5711,32 @@ const DASHBOARD_PURE = (function () {
     }
     tokenCell.append(tokenWrap)
     tr.append(tokenCell)
+
+    const cacheCell = makeEl('td')
+    const cacheWrap = makeEl('div', 'cell-stack')
+    const cache = cacheUsageView({
+      cacheReadTokens: call.cacheReadTokens,
+      cacheWriteTokens: call.cacheWriteTokens,
+      cacheInputTokens: call.inputTokens,
+    })
+    if (cache.reported) {
+      cacheWrap.append(makeEl('span', 'mono', formatCount(cache.hitTokens)))
+      const cacheSubParts = []
+      if (cache.hitRate !== null || call.cacheReadTokens !== null) {
+        cacheSubParts.push(`命中率 ${cache.hitRateText}`)
+      }
+      if (cache.writeTokens > 0) cacheSubParts.push(`写入 ${formatCount(cache.writeTokens)}`)
+      if (cacheSubParts.length > 0) {
+        cacheWrap.append(makeEl('span', 'cell-sub', cacheSubParts.join(' · ')))
+      }
+      cacheCell.title = `缓存命中 ${formatCount(cache.hitTokens)} / 输入 ${formatCount(cache.inputTokens)} · 命中率 ${cache.hitRateText}${call.cacheWriteTokens === null ? '' : ` · 写入 ${formatCount(cache.writeTokens)}`}`
+    } else {
+      cacheWrap.append(makeEl('span', 'muted', '—'))
+      cacheWrap.append(makeEl('span', 'cell-sub', '未上报'))
+      cacheCell.title = '上游未返回缓存信息'
+    }
+    cacheCell.append(cacheWrap)
+    tr.append(cacheCell)
 
     const actionCell = makeEl('td')
     const toggle = makeEl('button', 'btn btn-ghost btn-xs row-toggle', expanded ? '收起' : '展开')
@@ -5610,7 +5849,7 @@ const DASHBOARD_PURE = (function () {
         calls.items = []
         calls.total = 0
         const tbody = byId('calls-body')
-        if (tbody) tbody.replaceChildren(makeTableMessageRow('调用记录加载失败，请点击上方“重试”。', 7))
+    if (tbody) tbody.replaceChildren(makeTableMessageRow('调用记录加载失败，请点击上方“重试”。', 8))
       } else {
         renderCallsTable()
       }

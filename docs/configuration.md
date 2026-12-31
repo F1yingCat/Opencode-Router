@@ -161,7 +161,7 @@ node proxy.mjs
 | `<数据目录>/models.json` | 规范化模型目录缓存 `{ fetchedAt, models }`；首次成功刷新后创建；原子写入；读取/解析失败不致命，会在状态中报告 `catalogError` 且不覆写；拉取失败保留旧缓存 |
 | `<数据目录>/model-availability.json` | 学习到的免费模型地区/训练许可不可用标记：`{ version: 1, unavailable: { "<模型ID>": { reason: "region" \| "training", status: 403, detectedAt } } }`；首次标记时创建，原子写入；只保存原因/状态/时间，不保存错误体或密钥。缺失/损坏按空状态启动（下次写入会覆盖坏文件），写入失败不影响请求与内存状态；手动清除或直接调用成功时同步移除条目 |
 | `<数据目录>/calls.jsonl` | 每行一条调用记录 JSON；首次记录调用时创建；追加写入；默认不截断（嵌入方可选 `maxRecords` / `maxBytes` 重写）；启动读取全部合法行，坏行跳过 |
-| `<数据目录>/token-usage.json` | 跨重启累计 Token 用量账本：`{ version, free, paid, byModel }`；首次记录调用时创建（或从没有账本的旧数据启动时由当前调用记录初始化）；每次记录后原子写入；写入失败不影响请求与内存累计；账本损坏/缺失时按当前调用记录重建 |
+| `<数据目录>/token-usage.json` | 跨重启累计 Token 用量账本：`{ version, free, paid, byModel }`，桶与模型行含 `calls`、`inputTokens`、`outputTokens`、`totalTokens` 以及缓存字段 `cacheReadTokens`、`cacheWriteTokens`、`cacheInputTokens`、`cacheCalls`（旧版账本缺少缓存字段时按 0 载入，不进入命中率分母）；首次记录调用时创建（或从没有账本的旧数据启动时由当前调用记录初始化）；每次记录后原子写入；写入失败不影响请求与内存累计；账本损坏/缺失时按当前调用记录重建 |
 | `<数据目录>/go-usage-history.json` | 月度 Go 套餐额度采样历史：`{ version: 1, resetsAt, samples: [{ at, percent }] }`；首次成功获取 Go 额度时创建，后台按小时轮询（控制台关闭也采样），每个当前周期每小时最多追加一条、最多保留 3200 条，`resetsAt` 变化（新周期）时清空旧周期；API 响应会把历史下采样到最多 240 个点并并入当前实时点。只含时间戳与已用百分比，不含密钥或请求内容；原子写入（支持平台 `0600`），损坏/缺失按空历史处理，写入失败不影响额度接口与预测 |
 | `<数据目录>/session-id` | 默认会话 ID（`ses_<32位十六进制>`）；启动时若未设置有效的 `OPENCODE_SESSION_ID` 则读取/生成并持久化；已有合法值继续使用；非法内容会被重新生成并覆盖 |
 
